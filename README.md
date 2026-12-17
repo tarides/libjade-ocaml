@@ -19,6 +19,18 @@ evidence for each entry.
 
 This is not a FIPS 140 validated module.
 
+## Status
+
+Phase 1 of the plan, for ML-KEM on x86-64, is done: the binding, its test
+evidence and the first trusted base register. Nothing in this repository is
+proved yet. Still to come:
+
+- a portable backend from [mlkem-native](https://github.com/pq-code-package/mlkem-native)
+  and [mldsa-native](https://github.com/pq-code-package/mldsa-native), in the
+  `pqc` package;
+- ML-DSA (FIPS 204) from libjade and mldsa-native;
+- a Rocq specification of FIPS 203 (`Spec.v`) and proofs of the stubs against it.
+
 ## Use
 
 ```ocaml
@@ -51,13 +63,16 @@ opam exec -- dune runtest            # known answers, API, comparison with mlkem
 opam exec -- dune build @memcheck    # the tests under Valgrind memcheck
 opam exec -- dune build @ct          # constant-time check under Valgrind
 scripts/check-provenance.sh          # vendored files = the pinned libjade commit
-scripts/check-provenance.sh --rebuild   # also recompile them with jasminc 2026.09.0
+opam exec -- scripts/check-provenance.sh --rebuild
+                                     # also recompile them with jasminc 2026.09.0
 scripts/fetch-vectors.sh --check     # test vectors = their recorded hashes
 ```
 
 ## Licence
 
-ISC for this repository's own code. The vendored libjade files are CC0-1.0 OR
-Apache-2.0 (`src/libjade/vendor/LICENSE`); the test vectors keep their own
-licences (NIST ACVP: public domain; C2SP CCTV: CC0-1.0; Wycheproof: Apache-2.0,
-`test/vectors/wycheproof/LICENSE`).
+ISC for this repository's own code (`LICENSE`): the licence of mirage-crypto,
+awa-ssh and ocaml-pq, and compatible with the BSD-2-Clause of `tls` and `x509`.
+The vendored libjade files are CC0-1.0 OR Apache-2.0
+(`src/libjade/vendor/LICENSE`). The test vectors keep their own licences: NIST
+ACVP, public domain; C2SP CCTV, CC0-1.0; Wycheproof, Apache-2.0
+(`test/vectors/wycheproof/LICENSE`).

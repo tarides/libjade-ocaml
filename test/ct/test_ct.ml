@@ -1,7 +1,7 @@
 (* Constant-time test, meant to run under Valgrind memcheck (dune build @ct).
 
    The secret inputs of libjade's encapsulation (m) and decapsulation (the
-   K-PKE secret key and z inside the expanded decapsulation key) are marked
+   K-PKE decryption key and z inside the decapsulation key) are marked
    undefined before each call, through the same OCaml API and compiled stubs
    that applications use. Memcheck then reports any branch or memory address
    that depends on them, inside libjade, the stubs or the OCaml wrapper.
@@ -47,19 +47,19 @@ let check name expected actual =
   if expected <> actual then failwith (name ^ ": result differs")
 
 let run k (module D : DERAND) =
-  let dk, ek = get (D.keygen ~d:(bytes_of 32 'd') ~z:(bytes_of 32 'z')) in
+  let ek, dk = get (D.keygen ~d:(bytes_of 32 'd') ~z:(bytes_of 32 'z')) in
   let m = bytes_of 32 'm' in
-  let c, ss = get (D.encapsulate ~encapsulation_key:ek ~randomness:m) in
+  let ss, c = get (D.encapsulate ~encapsulation_key:ek ~randomness:m) in
   (* Encapsulation: m is secret. *)
-  let c', ss' =
+  let ss', c' =
     get
       (D.encapsulate ~encapsulation_key:ek
          ~randomness:(with_secrets m [ (0, 32) ]))
   in
   check "ciphertext" c c';
-  check "shared secret" ss ss';
-  (* Decapsulation: the K-PKE secret key (the first 384 k bytes) and z (the
-     last 32 bytes) are secret; ek and H(ek) between them are public. *)
+  check "shared secret key" ss ss';
+  (* Decapsulation: the K-PKE decryption key (the first 384 k bytes) and z
+     (the last 32 bytes) are secret; ek and H(ek) between them are public. *)
   let secret_dk =
     with_secrets dk [ (0, 384 * k); (String.length dk - 32, 32) ]
   in
@@ -81,7 +81,7 @@ module type DSA = Pqc_libjade.Ml_dsa.DERAND
    polynomials of [poly] bytes) and rnd are secret. rho and tr are public, and
    t0 is declassified by libjade (see its header). *)
 let run_dsa ~poly ~polys ~raw_sign (module D : DSA) =
-  let sk, _ = get (D.keygen ~xi:(bytes_of 32 'x')) in
+  let _, sk = get (D.keygen ~xi:(bytes_of 32 'x')) in
   let rnd = bytes_of 32 'r' and message = "message" and context = "context" in
   let s =
     get (D.sign ~expanded_private_key:sk ~context ~message ~randomness:rnd)

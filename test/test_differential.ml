@@ -56,17 +56,17 @@ module Compare (A : S) (B : OTHER) = struct
       let ek = A.encapsulation_key_to_octets eka in
       Alcotest.check bytes "encapsulation key" ek
         (B.encapsulation_key_to_octets ekb);
-      let ca, ka = A.encapsulate ~random:(fun _ -> m) eka in
+      let ka, ca = A.encapsulate ~random:(fun _ -> m) eka in
       let cb, kb = B.encapsulate ~random:(fun _ -> m) ekb in
       let c = A.ciphertext_to_octets ca in
       Alcotest.check bytes "ciphertext" c (B.ciphertext_to_octets cb);
       Alcotest.check bytes "shared secret"
-        (A.shared_secret_to_octets ka)
+        (A.shared_secret_key_to_octets ka)
         (B.shared_secret_to_octets kb);
       (* Implicit rejection: a ciphertext with one bit flipped. *)
       let c' = flip c (Char.code m.[0] * String.length c / 256) in
       Alcotest.check bytes "implicit rejection"
-        A.(shared_secret_to_octets (decapsulate dka (get (ciphertext_of_octets c'))))
+        A.(shared_secret_key_to_octets (decapsulate dka (get (ciphertext_of_octets c'))))
         B.(shared_secret_to_octets (decapsulate dkb (get (ciphertext_of_octets c'))));
       (* The modulus check: a valid key with one byte changed, and random
          bytes, are accepted or rejected alike. *)

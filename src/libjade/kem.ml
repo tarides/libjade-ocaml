@@ -17,12 +17,12 @@ module Make (R : Raw.S) : Ml_kem.S = struct
      key and the expanded decapsulation key that dec takes. *)
   type decapsulation_key = { seed : string; ek : string; dk : string }
   type ciphertext = string
-  type shared_secret = string
+  type shared_secret_key = string
 
   let seed_size = Raw.keypair_coins_size
   let encapsulation_key_size = R.encapsulation_key_size
   let ciphertext_size = R.ciphertext_size
-  let shared_secret_size = Raw.shared_secret_size
+  let shared_secret_key_size = Raw.shared_secret_key_size
 
   (* libjade's contract: keypair and enc return 0 whenever their inputs are
      well-formed, which the callers below have checked. Anything else is a
@@ -52,7 +52,7 @@ module Make (R : Raw.S) : Ml_kem.S = struct
 
   let generate ~random () =
     let key = expand (draw ~random seed_size) in
-    (key, key.ek)
+    (key.ek, key)
 
   let decapsulation_key_of_seed seed =
     Result.map
@@ -76,19 +76,19 @@ module Make (R : Raw.S) : Ml_kem.S = struct
     Result.map (fun () -> s) (Raw.check_length "ciphertext" ciphertext_size s)
 
   let ciphertext_to_octets c = c
-  let shared_secret_to_octets k = k
+  let shared_secret_key_to_octets k = k
 
   let encapsulate ~random ek =
     guard ();
     let m = draw ~random Raw.enc_coins_size in
     let c = Bytes.create ciphertext_size in
-    let k = Bytes.create shared_secret_size in
+    let k = Bytes.create shared_secret_key_size in
     contract "enc" (R.enc c k ek m);
-    (Bytes.unsafe_to_string c, Bytes.unsafe_to_string k)
+    (Bytes.unsafe_to_string k, Bytes.unsafe_to_string c)
 
   let decapsulate key c =
     guard ();
-    let k = Bytes.create shared_secret_size in
+    let k = Bytes.create shared_secret_key_size in
     (* key.dk comes from keypair, so it passes the hash check and dec
        returns 0. *)
     contract "dec" (R.dec k c key.dk);

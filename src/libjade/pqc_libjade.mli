@@ -1,11 +1,10 @@
 (** ML-KEM (FIPS 203) and ML-DSA (FIPS 204) on x86-64, from libjade's verified
     assembly.
 
-    The three parameter sets of FIPS 203, each of type {!Ml_kem.S}: the
-    interface of the opam package [mlkem]. The three parameter sets of
-    FIPS 204, each of type {!Ml_dsa.S}: the interface of the opam package
-    [mldsa], with the key names of FIPS 204 and the differences listed in
-    {!Ml_dsa}. They run libjade's [avx2]/[sct] implementations, vendored
+    The three parameter sets of FIPS 203, each of type {!Ml_kem.S}, and the
+    three of FIPS 204, each of type {!Ml_dsa.S}. Both use the names and the
+    output orders of their standard, and otherwise follow the opam packages
+    [mlkem] and [mldsa]; {!Ml_kem} and {!Ml_dsa} list the differences. They run libjade's [avx2]/[sct] implementations, vendored
     unmodified from a pinned upstream commit (see [VENDOR.md]). Their
     functional correctness and memory safety are proved in EasyCrypt upstream;
     what this binding adds and what it trusts are listed in the repository's

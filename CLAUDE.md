@@ -17,14 +17,17 @@ One opam package, `pqc-libjade` (`src/libjade/`, x86-64 only; the name is
 provisional until the rename): libjade's ML-KEM-512/768/1024 and
 ML-DSA-44/65/87 `avx2`/`sct` assembly.
 
-- `Pqc_libjade.Ml_kem.S` is, member for member, the interface of ocaml-pq's
-  opam package `mlkem` (`Mlkem.Mlkem768`), plus `backend` and `available`.
-- `Pqc_libjade.Ml_dsa.S` follows ocaml-pq's `mldsa` (`Mldsa.Mldsa65`) with
-  FIPS 204's key names (`private_key`/`public_key` for `mldsa`'s
-  `signing_key`/`verification_key`), private keys from their 32-byte seed
-  only (libjade cannot derive the public key of an expanded key, nor check
-  one), `private_key_to_seed : private_key -> string`, length-only
-  `signature_of_octets`, plus `backend` and `available`. Pure ML-DSA only.
+- Names and output orders follow FIPS 203 and FIPS 204 strictly (README,
+  "Design decisions"): `shared_secret_key`, `generate` returning `(ek, dk)`
+  and `(pk, sk)`, `encapsulate` returning `(k, c)`; ML-DSA keys are
+  `public_key`/`private_key`. Otherwise the interfaces follow ocaml-pq's
+  `mlkem` and `mldsa`, plus `backend` and `available`.
+- `Pqc_libjade.Ml_kem.S` differs from `mlkem` (`Mlkem.Mlkem768`) only by
+  those names and orders; `Pqc_libjade.Ml_dsa.S` differs from `mldsa`
+  (`Mldsa.Mldsa65`) by them and by what libjade imposes: private keys from
+  their 32-byte seed only (libjade cannot derive the public key of an
+  expanded key, nor check one), `private_key_to_seed : private_key ->
+  string`, length-only `signature_of_octets`, pure ML-DSA only.
 - `DERAND` in each holds the deterministic, expanded-key entry points for
   known-answer tests and future proofs.
 
@@ -79,13 +82,15 @@ the `@memcheck`/`@ct` aliases need Valgrind; `--rebuild` needs `jasmin`
   allocates, raises or calls back, and returns libjade's int. Every length is
   checked in OCaml before the call, and every function that runs libjade calls
   `Cpu.guard` first.
-- **Keep the public interfaces aligned with `mlkem` and `mldsa`.**
-  `test/test_api.ml` applies a copy of `hpke`'s `MLKEM` module type to each
-  ML-KEM module, and `test/test_differential.ml` and
+- **FIPS names first, then `mlkem` and `mldsa`.** Public names and output
+  orders are those of FIPS 203 and FIPS 204; where those leave a choice,
+  follow ocaml-pq's `mlkem` and `mldsa`. `test/test_api.ml` applies a copy of
+  `hpke`'s `MLKEM` module type to each ML-KEM module through the README's
+  `Mlkem_names` adapter, and `test/test_differential.ml` and
   `test/test_dsa_differential.ml` compare results with `mlkem` and `mldsa`
-  byte for byte; all must keep passing. Departures from their interfaces
-  (FIPS 204 names, seed-only ML-DSA keys) need a reason, recorded in
-  `Ml_dsa`'s documentation and in `REGISTER.md`.
+  byte for byte; all must keep passing. Any other departure from their
+  interfaces needs a reason, recorded in the module's documentation, the
+  README's "Design decisions" and `REGISTER.md`.
 - **ML-DSA constant time is checked against a list.** libjade's signing
   declassifies secret-derived values by design, so Valgrind reports there;
   `scripts/check-ct-mldsa.sh` maps each report to a Jasmin line and allows

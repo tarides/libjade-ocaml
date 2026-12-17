@@ -10,15 +10,11 @@ and memory safety are proved in EasyCrypt and whose constant-time behaviour is
 checked by `jasmin-ct`. The assembly is vendored unmodified from a pinned
 commit (`src/libjade/VENDOR.md`).
 
-- Each ML-KEM module has type `Pqc_libjade.Ml_kem.S`: the interface of the
-  opam package [`mlkem`](https://github.com/thevilledev/ocaml-pq), plus
-  `backend` and `available`, so it can stand in wherever that interface is
-  expected (for instance `hpke`'s ML-KEM functor).
-- Each ML-DSA module has type `Pqc_libjade.Ml_dsa.S`: the interface of the
-  opam package `mldsa` with the key names of FIPS 204 (`private_key`,
-  `public_key`), private keys made only from their 32-byte seed, and pure
-  ML-DSA only (no HashML-DSA, no external mu); the module's documentation
-  lists the differences.
+Each ML-KEM module has type `Pqc_libjade.Ml_kem.S` and each ML-DSA module
+`Pqc_libjade.Ml_dsa.S`. Both name things as FIPS 203 and FIPS 204 do (see
+[Design decisions](#design-decisions)) and otherwise follow the opam packages
+[`mlkem` and `mldsa`](https://github.com/thevilledev/ocaml-pq), plus
+`backend` and `available`.
 
 The design and the plan are in the document "Verified post-quantum bindings
 for OCaml". [`REGISTER.md`](REGISTER.md) lists what the binding trusts and the
@@ -45,13 +41,13 @@ let () =
   let random n = Mirage_crypto_rng.generate n in
   let module K = Pqc_libjade.Mlkem768 in
   assert (K.available ());
-  let dk, ek = K.generate ~random () in
-  let c, k = K.encapsulate ~random ek in
+  let ek, dk = K.generate ~random () in
+  let k, c = K.encapsulate ~random ek in
   assert (
-    K.shared_secret_to_octets k
-    = K.shared_secret_to_octets (K.decapsulate dk c));
+    K.shared_secret_key_to_octets k
+    = K.shared_secret_key_to_octets (K.decapsulate dk c));
   let module S = Pqc_libjade.Mldsa65 in
-  let sk, pk = S.generate ~random () in
+  let pk, sk = S.generate ~random () in
   let message = "hello" and context = "example" in
   match S.sign ~context ~random sk ~message with
   | Ok signature -> assert (S.verify ~context pk ~message signature)
@@ -67,6 +63,49 @@ not run on MirageOS/Solo5, which does not enable AVX for its guests.
 libjade's ML-DSA uses large stack frames: about 170 KB to sign with ML-DSA-87.
 Sign on a thread whose stack is larger than that (glibc's default is 8 MB,
 musl's only 128 KB).
+
+## Design decisions
+
+**FIPS names and output orders, strictly.** The modules use the terms of FIPS
+203 and FIPS 204, and return pairs in the order of their algorithms, even
+where the opam packages `mlkem` and `mldsa` (ocaml-pq) do otherwise:
+
+| | FIPS 203 / 204 | This binding | `mlkem` / `mldsa` |
+| --- | --- | --- | --- |
+| ML-KEM keys | encapsulation key, decapsulation key | `encapsulation_key`, `decapsulation_key` | same |
+| ML-KEM shared key | shared secret key K | `shared_secret_key` | `shared_secret` |
+| ML-KEM.KeyGen | returns (ek, dk) | `generate` returns `(ek, dk)` | `(dk, ek)` |
+| ML-KEM.Encaps | returns (K, c) | `encapsulate` returns `(k, c)` | `(c, k)` |
+| ML-DSA keys | public key, private key | `public_key`, `private_key` | `verification_key`, `signing_key` |
+| ML-DSA.KeyGen | returns (pk, sk) | `generate` returns `(pk, sk)` | `(sk, pk)` |
+
+The standards are the one reference that every implementation shares, and
+code that reads like them is easier to check against them. FIPS 203 avoids
+"public key" and "private key" for ML-KEM; FIPS 204 uses them for ML-DSA; each
+module follows its own standard.
+
+The price: these modules do not drop in where `mlkem`'s interface is
+expected, as by `hpke`'s ML-KEM functor. A functor gives back that interface
+(`test/test_api.ml` applies it to `hpke`'s module type):
+
+```ocaml
+module Mlkem_names (K : Pqc_libjade.Ml_kem.S) = struct
+  include K
+  type shared_secret = K.shared_secret_key
+  let shared_secret_to_octets = K.shared_secret_key_to_octets
+  let encapsulate ~random ek = let k, c = K.encapsulate ~random ek in (c, k)
+end
+```
+
+**ML-DSA private keys come only from their seed.** A private key is made by
+`generate` or from its 32-byte seed ξ, which FIPS 204 (Section 3.6.3) allows
+storing instead of the expanded key; it can be exported in expanded form, not
+imported. libjade cannot derive the public key of an expanded private key,
+and its signing assumes, without checking, that the key's s1 and s2 are in
+range; keys made by its own key generation always are.
+
+**Pure ML-DSA only.** libjade provides ML-DSA.Sign and ML-DSA.Verify with a
+context string, hedged or deterministic; not HashML-DSA nor external mu.
 
 ## Build and test
 

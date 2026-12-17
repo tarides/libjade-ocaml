@@ -15,7 +15,7 @@ module Make (R : Raw_dsa.S) : Ml_dsa.DERAND = struct
     let pk = Bytes.create public_key_size in
     let sk = Bytes.create private_key_size in
     ignore (R.keygen pk sk xi : int);
-    Ok (Bytes.unsafe_to_string sk, Bytes.unsafe_to_string pk)
+    Ok (Bytes.unsafe_to_string pk, Bytes.unsafe_to_string sk)
 
   let sign ~expanded_private_key ~context ~message ~randomness =
     let* () =

@@ -47,7 +47,7 @@ let available _ (module K : S) _ =
 let round_trip _ (module K : S) _ =
   let random = stream 1 in
   for i = 1 to 10 do
-    let sk, pk = K.generate ~random () in
+    let pk, sk = K.generate ~random () in
     let pk' = ok (K.public_key_of_octets (K.public_key_to_octets pk)) in
     let message = random (i * 37) and context = random (i * 25) in
     let s = ok (K.sign ~context ~random sk ~message) in
@@ -63,7 +63,7 @@ let round_trip _ (module K : S) _ =
   done
 
 let sizes _ (module K : S) _ =
-  let sk, pk = K.generate ~random:(stream 2) () in
+  let pk, sk = K.generate ~random:(stream 2) () in
   let s = ok (K.sign ~random:(stream 3) sk ~message:"m") in
   Alcotest.(check int) "seed" 32 (String.length (K.private_key_to_seed sk));
   Alcotest.(check int)
@@ -107,12 +107,12 @@ let bad_random _ (module K : S) _ =
   in
   raises "generate, short" (fun () -> ignore (K.generate ~random:short ()));
   raises "generate, long" (fun () -> ignore (K.generate ~random:long ()));
-  let sk, _ = K.generate ~random:(stream 4) () in
+  let _, sk = K.generate ~random:(stream 4) () in
   raises "sign, short" (fun () -> ignore (K.sign ~random:short sk ~message:""));
   raises "sign, long" (fun () -> ignore (K.sign ~random:long sk ~message:""))
 
 let contexts _ (module K : S) _ =
-  let sk, pk = K.generate ~random:(stream 5) () in
+  let pk, sk = K.generate ~random:(stream 5) () in
   let message = "message" in
   let c255 = String.make 255 'c' and c256 = String.make 256 'c' in
   let s = ok (K.sign ~context:c255 ~random:(stream 6) sk ~message) in
@@ -136,8 +136,8 @@ let contexts _ (module K : S) _ =
 
 let rejections _ (module K : S) _ =
   let random = stream 7 in
-  let sk, pk = K.generate ~random () in
-  let _, other = K.generate ~random () in
+  let pk, sk = K.generate ~random () in
+  let other, _ = K.generate ~random () in
   let message = "a message" and context = "ctx" in
   let s = ok (K.sign ~context ~random sk ~message) in
   let reject what b = Alcotest.(check bool) what false b in
@@ -155,7 +155,7 @@ let rejections _ (module K : S) _ =
     [ 0; 31; 32; K.signature_size / 2; K.signature_size - 1 ]
 
 let determinism _ (module K : S) _ =
-  let sk, _ = K.generate ~random:(stream 8) () in
+  let _, sk = K.generate ~random:(stream 8) () in
   let sign () = K.signature_to_octets (ok (K.sign_deterministic sk ~message:"m")) in
   Alcotest.check bytes "deterministic" (sign ()) (sign ());
   let zeros _ = String.make 32 '\000' in
@@ -173,7 +173,7 @@ let determinism _ (module K : S) _ =
    3 bits for eta = 2, 4 bits for eta = 4. *)
 let range_check n _ (module D : DERAND) =
   let eta, width = if n = 65 then (4, 4) else (2, 3) in
-  let sk, _ = ok (D.keygen ~xi:(String.make 32 'x')) in
+  let _, sk = ok (D.keygen ~xi:(String.make 32 'x')) in
   let with_field v =
     String.mapi
       (fun i c ->

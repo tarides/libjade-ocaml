@@ -43,7 +43,7 @@ module Make (R : Raw_dsa.S) : Ml_dsa.S = struct
 
   let generate ~random () =
     let key = expand (draw ~random seed_size) in
-    (key, key.pk)
+    (key.pk, key)
 
   let private_key_of_seed seed =
     let* () = Raw_dsa.check_length "private key seed" seed_size seed in

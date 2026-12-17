@@ -15,7 +15,7 @@ module Make (R : Raw.S) : Ml_kem.DERAND = struct
     let ek = Bytes.create encapsulation_key_size in
     let dk = Bytes.create expanded_decapsulation_key_size in
     if R.keypair ek dk (d ^ z) = 0 then
-      Ok (Bytes.unsafe_to_string dk, Bytes.unsafe_to_string ek)
+      Ok (Bytes.unsafe_to_string ek, Bytes.unsafe_to_string dk)
     else failwith ("libjade " ^ R.name ^ ": keypair failed")
 
   let encapsulate ~encapsulation_key ~randomness =
@@ -26,9 +26,9 @@ module Make (R : Raw.S) : Ml_kem.DERAND = struct
     let* () = Raw.check_length "randomness" Raw.enc_coins_size randomness in
     guard ();
     let c = Bytes.create ciphertext_size in
-    let k = Bytes.create Raw.shared_secret_size in
+    let k = Bytes.create Raw.shared_secret_key_size in
     if R.enc c k encapsulation_key randomness = 0 then
-      Ok (Bytes.unsafe_to_string c, Bytes.unsafe_to_string k)
+      Ok (Bytes.unsafe_to_string k, Bytes.unsafe_to_string c)
     else Error (Ml_kem.Invalid_encoding "encapsulation key")
 
   let decapsulate ~expanded_decapsulation_key ~ciphertext =
@@ -38,7 +38,7 @@ module Make (R : Raw.S) : Ml_kem.DERAND = struct
     in
     let* () = Raw.check_length "ciphertext" ciphertext_size ciphertext in
     guard ();
-    let k = Bytes.create Raw.shared_secret_size in
+    let k = Bytes.create Raw.shared_secret_key_size in
     if R.dec k ciphertext expanded_decapsulation_key = 0 then
       Ok (Bytes.unsafe_to_string k)
     else Error (Ml_kem.Invalid_encoding "decapsulation key")

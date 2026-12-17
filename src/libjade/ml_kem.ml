@@ -1,10 +1,14 @@
 (** ML-KEM (FIPS 203): the interface of the parameter-set modules.
 
-    {!S} is, member for member, the interface of the parameter-set modules of
-    the opam package [mlkem] ([Mlkem.Mlkem768] and its siblings), plus
-    {!S.backend} and {!S.available}. A module of type {!S} can therefore be
-    used wherever that interface is expected, for instance by the functor of
-    [hpke] over ML-KEM.
+    {!S} uses the names and the output orders of FIPS 203: an encapsulation
+    key, a decapsulation key, a ciphertext and a shared secret key;
+    {!S.generate} returns [(ek, dk)] like ML-KEM.KeyGen and {!S.encapsulate}
+    returns [(K, c)] like ML-KEM.Encaps. Otherwise it follows the
+    parameter-set modules of the opam package [mlkem] ([Mlkem.Mlkem768] and
+    its siblings), plus {!S.backend} and {!S.available}. [mlkem] names the
+    shared secret key [shared_secret] and returns the pairs the other way
+    round; where its interface is expected (for instance by [hpke]), a
+    three-line adapter swaps them, as the README shows.
 
     {!DERAND} holds the deterministic, expanded-key entry points of FIPS 203.
     It is for known-answer tests and for stating proofs, not for protocols:
@@ -43,7 +47,7 @@ module type S = sig
   type encapsulation_key
   type decapsulation_key
   type ciphertext
-  type shared_secret
+  type shared_secret_key
 
   val seed_size : int
   (** The size of a seed-encoded decapsulation key: 64 bytes ([d || z]). *)
@@ -51,12 +55,13 @@ module type S = sig
   val encapsulation_key_size : int
   val ciphertext_size : int
 
-  val shared_secret_size : int
+  val shared_secret_key_size : int
   (** 32 bytes. *)
 
   val generate :
-    random:(int -> string) -> unit -> decapsulation_key * encapsulation_key
-  (** [generate ~random ()] creates a key pair from the 64 bytes [random 64].
+    random:(int -> string) -> unit -> encapsulation_key * decapsulation_key
+  (** [generate ~random ()] is [(ek, dk)], a key pair made from the 64 bytes
+      [random 64] (ML-KEM.KeyGen, FIPS 203, Algorithm 19).
       [random n] must return [n] cryptographically secure random bytes; a
       result of another length raises [Invalid_argument]. *)
 
@@ -77,17 +82,18 @@ module type S = sig
   val encapsulation_key_to_octets : encapsulation_key -> string
   val ciphertext_of_octets : string -> (ciphertext, error) result
   val ciphertext_to_octets : ciphertext -> string
-  val shared_secret_to_octets : shared_secret -> string
+  val shared_secret_key_to_octets : shared_secret_key -> string
 
   val encapsulate :
-    random:(int -> string) -> encapsulation_key -> ciphertext * shared_secret
-  (** [encapsulate ~random key] encapsulates with the 32 bytes [random 32]; a
+    random:(int -> string) -> encapsulation_key -> shared_secret_key * ciphertext
+  (** [encapsulate ~random ek] is [(K, c)] (ML-KEM.Encaps, FIPS 203,
+      Algorithm 20), with the 32 bytes [random 32] as the randomness m; a
       result of another length raises [Invalid_argument]. *)
 
-  val decapsulate : decapsulation_key -> ciphertext -> shared_secret
-  (** [decapsulate key c] always returns a shared secret: a ciphertext of the
-      right length that was not made for [key] gets the implicit-rejection
-      secret of FIPS 203. *)
+  val decapsulate : decapsulation_key -> ciphertext -> shared_secret_key
+  (** [decapsulate dk c] always returns a shared secret key (ML-KEM.Decaps,
+      FIPS 203, Algorithm 21): a ciphertext of the right length that was not
+      made for [dk] gets the implicit-rejection key of FIPS 203. *)
 end
 
 (** The deterministic entry points of one parameter set, on encodings. *)
@@ -100,7 +106,7 @@ module type DERAND = sig
   val ciphertext_size : int
 
   val keygen : d:string -> z:string -> (string * string, error) result
-  (** [keygen ~d ~z] is [(expanded_decapsulation_key, encapsulation_key)],
+  (** [keygen ~d ~z] is [(encapsulation_key, expanded_decapsulation_key)],
       ML-KEM.KeyGen_internal(d, z) (FIPS 203, Algorithm 16). *)
 
   val encapsulate :
@@ -108,15 +114,15 @@ module type DERAND = sig
     randomness:string ->
     (string * string, error) result
   (** [encapsulate ~encapsulation_key ~randomness] is
-      [(ciphertext, shared_secret)], ML-KEM.Encaps_internal (Algorithm 17),
-      after the length and modulus checks of the key. *)
+      [(shared_secret_key, ciphertext)], ML-KEM.Encaps_internal (Algorithm
+      17), after the length and modulus checks of the key. *)
 
   val decapsulate :
     expanded_decapsulation_key:string ->
     ciphertext:string ->
     (string, error) result
   (** [decapsulate ~expanded_decapsulation_key ~ciphertext] is the shared
-      secret of ML-KEM.Decaps_internal (Algorithm 18), after the length checks
+      secret key of ML-KEM.Decaps_internal (Algorithm 18), after the length checks
       and the hash check of the key (FIPS 203, Section 7.3). *)
 
   val check_encapsulation_key : string -> bool

@@ -1,6 +1,7 @@
 (* The behaviour of the public interface beyond the known answers: round
    trips, input checks, misbehaving random functions, implicit rejection, and
-   conformance to the ML-KEM interface that hpke consumes. *)
+   conformance, through the adapter of README.md, to the ML-KEM interface
+   that hpke consumes. *)
 
 module type S = Pqc_libjade.Ml_kem.S
 
@@ -36,11 +37,20 @@ module type HPKE_MLKEM = sig
   val decapsulate : decapsulation_key -> ciphertext -> shared_secret
 end
 
+(* The adapter of README.md: mlkem's names and output order, which hpke
+   expects, from FIPS 203's. *)
+module Mlkem_names (K : Pqc_libjade.Ml_kem.S) = struct
+  include K
+  type shared_secret = K.shared_secret_key
+  let shared_secret_to_octets = K.shared_secret_key_to_octets
+  let encapsulate ~random ek = let k, c = K.encapsulate ~random ek in (c, k)
+end
+
 (* Applied as hpke applies its Mlkem_kem functor. *)
 module Hpke_accepts (_ : HPKE_MLKEM) = struct end
-module _ = Hpke_accepts (Pqc_libjade.Mlkem512)
-module _ = Hpke_accepts (Pqc_libjade.Mlkem768)
-module _ = Hpke_accepts (Pqc_libjade.Mlkem1024)
+module _ = Hpke_accepts (Mlkem_names (Pqc_libjade.Mlkem512))
+module _ = Hpke_accepts (Mlkem_names (Pqc_libjade.Mlkem768))
+module _ = Hpke_accepts (Mlkem_names (Pqc_libjade.Mlkem1024))
 
 let sets : (int * (module S)) list =
   [
@@ -75,16 +85,16 @@ let available _ (module K : S) =
 let round_trip _ (module K : S) =
   let random = stream 1 in
   for _ = 1 to 20 do
-    let dk, ek = K.generate ~random () in
+    let ek, dk = K.generate ~random () in
     let ek' =
       Result.get_ok
         (K.encapsulation_key_of_octets (K.encapsulation_key_to_octets ek))
     in
-    let c, k = K.encapsulate ~random ek' in
+    let k, c = K.encapsulate ~random ek' in
     let c' = Result.get_ok (K.ciphertext_of_octets (K.ciphertext_to_octets c)) in
-    Alcotest.check bytes "shared secret"
-      (K.shared_secret_to_octets k)
-      (K.shared_secret_to_octets (K.decapsulate dk c'));
+    Alcotest.check bytes "shared secret key"
+      (K.shared_secret_key_to_octets k)
+      (K.shared_secret_key_to_octets (K.decapsulate dk c'));
     let dk' =
       Result.get_ok
         (K.decapsulation_key_of_seed (K.decapsulation_key_to_seed dk))
@@ -95,8 +105,8 @@ let round_trip _ (module K : S) =
   done
 
 let sizes _ (module K : S) =
-  let dk, ek = K.generate ~random:(stream 2) () in
-  let c, k = K.encapsulate ~random:(stream 3) ek in
+  let ek, dk = K.generate ~random:(stream 2) () in
+  let k, c = K.encapsulate ~random:(stream 3) ek in
   Alcotest.(check int) "seed" 64 (String.length (K.decapsulation_key_to_seed dk));
   Alcotest.(check int)
     "encapsulation key" K.encapsulation_key_size
@@ -104,7 +114,7 @@ let sizes _ (module K : S) =
   Alcotest.(check int)
     "ciphertext" K.ciphertext_size
     (String.length (K.ciphertext_to_octets c));
-  Alcotest.(check int) "shared secret" 32 (String.length (K.shared_secret_to_octets k))
+  Alcotest.(check int) "shared secret key" 32 (String.length (K.shared_secret_key_to_octets k))
 
 let lengths _ (module K : S) =
   let expect what expected actual r =
@@ -137,19 +147,19 @@ let bad_random _ (module K : S) =
   in
   raises "generate, short" (fun () -> ignore (K.generate ~random:short ()));
   raises "generate, long" (fun () -> ignore (K.generate ~random:long ()));
-  let _, ek = K.generate ~random:(stream 4) () in
+  let ek, _ = K.generate ~random:(stream 4) () in
   raises "encapsulate, short" (fun () -> ignore (K.encapsulate ~random:short ek));
   raises "encapsulate, long" (fun () -> ignore (K.encapsulate ~random:long ek))
 
 let implicit_rejection _ (module K : S) =
-  let dk, ek = K.generate ~random:(stream 5) () in
-  let c, k = K.encapsulate ~random:(stream 6) ek in
+  let ek, dk = K.generate ~random:(stream 5) () in
+  let k, c = K.encapsulate ~random:(stream 6) ek in
   let raw = Bytes.of_string (K.ciphertext_to_octets c) in
   Bytes.set raw 0 (Char.chr (Char.code (Bytes.get raw 0) lxor 1));
   let c' = Result.get_ok (K.ciphertext_of_octets (Bytes.to_string raw)) in
-  let k1 = K.shared_secret_to_octets (K.decapsulate dk c') in
-  let k2 = K.shared_secret_to_octets (K.decapsulate dk c') in
-  Alcotest.(check bool) "differs" false (k1 = K.shared_secret_to_octets k);
+  let k1 = K.shared_secret_key_to_octets (K.decapsulate dk c') in
+  let k2 = K.shared_secret_key_to_octets (K.decapsulate dk c') in
+  Alcotest.(check bool) "differs" false (k1 = K.shared_secret_key_to_octets k);
   Alcotest.check bytes "deterministic" k1 k2
 
 let backend_names () =

@@ -13,12 +13,12 @@ let fixed s _ = s
 let run_kem i =
   let dk = Result.get_ok (K.decapsulation_key_of_seed (seed i)) in
   let ek = K.encapsulation_key_of_decapsulation_key dk in
-  let c, k = K.encapsulate ~random:(fixed (coins i)) ek in
+  let k, c = K.encapsulate ~random:(fixed (coins i)) ek in
   let k' = K.decapsulate dk c in
   ( K.encapsulation_key_to_octets ek,
     K.ciphertext_to_octets c,
-    K.shared_secret_to_octets k,
-    K.shared_secret_to_octets k' )
+    K.shared_secret_key_to_octets k,
+    K.shared_secret_key_to_octets k' )
 
 let run_dsa i =
   let sk = Result.get_ok (D.private_key_of_seed (String.sub (seed i) 0 32)) in

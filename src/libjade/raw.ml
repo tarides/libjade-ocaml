@@ -16,16 +16,16 @@ module type S = sig
   (** [keypair ek dk coins] *)
 
   val enc : bytes -> bytes -> string -> string -> int
-  (** [enc ciphertext shared_secret ek coins] *)
+  (** [enc ciphertext shared_secret_key ek coins] *)
 
   val dec : bytes -> string -> string -> int
-  (** [dec shared_secret ciphertext dk] *)
+  (** [dec shared_secret_key ciphertext dk] *)
 
   val check_pk : string -> int
   val check_sk : string -> int
 end
 
-let shared_secret_size = 32
+let shared_secret_key_size = 32
 let keypair_coins_size = 64
 let enc_coins_size = 32
 

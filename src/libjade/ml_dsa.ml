@@ -1,13 +1,15 @@
 (** ML-DSA (FIPS 204): the interface of the parameter-set modules.
 
     {!S} follows the parameter-set modules of the opam package [mldsa]
-    ([Mldsa.Mldsa65] and its siblings), with the names of FIPS 204 and the
-    differences that libjade's entry points impose:
+    ([Mldsa.Mldsa65] and its siblings), with the names and the output order
+    of FIPS 204 and the differences that libjade's entry points impose:
     - the keys are a [private_key] and a [public_key], the names of FIPS 204,
       where [mldsa] has [signing_key] and [verification_key]; every function
       is renamed accordingly ([private_key_of_seed] for
       [signing_key_of_seed], [public_key_of_private_key] for
       [verification_key_of_signing_key], and so on);
+    - {!S.generate} returns [(pk, sk)] like ML-DSA.KeyGen, where [mldsa]
+      returns the private key first;
     - a private key enters only through {!S.generate} or its 32-byte seed
       (FIPS 204, Section 3.6.3, allows storing only the seed): there is no
       [private_key_of_octets], because libjade cannot derive the public key of
@@ -83,8 +85,9 @@ module type S = sig
   val public_key_size : int
   val signature_size : int
 
-  val generate : random:(int -> string) -> unit -> private_key * public_key
-  (** [generate ~random ()] creates a key pair from the 32 bytes [random 32].
+  val generate : random:(int -> string) -> unit -> public_key * private_key
+  (** [generate ~random ()] is [(pk, sk)], a key pair made from the 32 bytes
+      [random 32] (ML-DSA.KeyGen, FIPS 204, Algorithm 1).
       [random n] must return [n] cryptographically secure random bytes; a
       result of another length raises [Invalid_argument]. *)
 
@@ -152,7 +155,7 @@ module type DERAND = sig
   val signature_size : int
 
   val keygen : xi:string -> (string * string, error) result
-  (** [keygen ~xi] is [(expanded_private_key, public_key)],
+  (** [keygen ~xi] is [(public_key, expanded_private_key)],
       ML-DSA.KeyGen_internal(xi) (FIPS 204, Algorithm 6). *)
 
   val sign :

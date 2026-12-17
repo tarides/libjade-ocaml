@@ -6,13 +6,13 @@ let () =
   let random n = Mirage_crypto_rng.generate n in
   let module K = Pqc_libjade.Mlkem768 in
   assert (K.available ());
-  let dk, ek = K.generate ~random () in
-  let c, k = K.encapsulate ~random ek in
+  let ek, dk = K.generate ~random () in
+  let k, c = K.encapsulate ~random ek in
   assert (
-    K.shared_secret_to_octets k
-    = K.shared_secret_to_octets (K.decapsulate dk c));
+    K.shared_secret_key_to_octets k
+    = K.shared_secret_key_to_octets (K.decapsulate dk c));
   let module S = Pqc_libjade.Mldsa65 in
-  let sk, pk = S.generate ~random () in
+  let pk, sk = S.generate ~random () in
   let message = "hello" and context = "example" in
   match S.sign ~context ~random sk ~message with
   | Ok signature -> assert (S.verify ~context pk ~message signature)

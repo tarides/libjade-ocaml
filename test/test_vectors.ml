@@ -62,7 +62,7 @@ let acvp_keygen () =
       List.iter
         (fun t ->
           let d = field "d" t and z = field "z" t in
-          let dk, ek = ok "keygen" (D.keygen ~d ~z) in
+          let ek, dk = ok "keygen" (D.keygen ~d ~z) in
           check_bytes "dk" (field "dk" t) dk;
           check_bytes "ek" (field "ek" t) ek;
           let key = ok "of_seed" (K.decapsulation_key_of_seed (d ^ z)) in
@@ -84,7 +84,7 @@ let acvp_encap_decap () =
         (fun t ->
           match member "function" g |> to_string with
           | "encapsulation" ->
-              let c, k =
+              let k, c =
                 ok "encapsulate"
                   (D.encapsulate ~encapsulation_key:(field "ek" t)
                      ~randomness:(field "m" t))
@@ -138,7 +138,7 @@ let wp_keygen_seed s ~valid t =
   let key = ok "of_seed" (K.decapsulation_key_of_seed seed) in
   check_bytes "ek" (field "ek" t)
     K.(encapsulation_key_to_octets (encapsulation_key_of_decapsulation_key key));
-  let dk, _ =
+  let _, dk =
     ok "keygen" (D.keygen ~d:(String.sub seed 0 32) ~z:(String.sub seed 32 32))
   in
   check_bytes "dk" (field "dk" t) dk
@@ -149,7 +149,7 @@ let wp_encaps s ~valid t =
   let ek = field "ek" t and m = field "m" t in
   let r = D.encapsulate ~encapsulation_key:ek ~randomness:m in
   if valid then (
-    let c, k = ok "encapsulate" r in
+    let k, c = ok "encapsulate" r in
     check_bytes "c" (field "c" t) c;
     check_bytes "K" (field "K" t) k)
   else (
@@ -181,7 +181,7 @@ let wp_test s ~valid t =
             K.(
               encapsulation_key_to_octets
                 (encapsulation_key_of_decapsulation_key key)));
-      check_bytes "K" (field "K" t) K.(shared_secret_to_octets (decapsulate key c))
+      check_bytes "K" (field "K" t) K.(shared_secret_key_to_octets (decapsulate key c))
   | _ -> Alcotest.(check bool) "invalid" false valid
 
 (* CCTV *)

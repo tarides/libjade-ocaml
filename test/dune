@@ -33,7 +33,7 @@
  (enabled_if
   (= %{architecture} amd64))
  (modules test_vectors)
- (libraries pqc pqc-libjade pqc-libjade.for_testing alcotest yojson ohex)
+ (libraries pqc-libjade pqc-libjade.for_testing alcotest yojson ohex)
  (deps
   (source_tree vectors)
   modulus512.txt
@@ -46,7 +46,7 @@
  (enabled_if
   (= %{architecture} amd64))
  (modules test_api)
- (libraries pqc pqc-libjade pqc-libjade.for_testing alcotest ohex))
+ (libraries pqc-libjade pqc-libjade.for_testing alcotest ohex))
 
 ; build_if, not enabled_if: in a test stanza, enabled_if only stops the run,
 ; and OCaml 4.14 cannot compile this test (it uses Effect).
@@ -76,7 +76,7 @@
   (= %{architecture} amd64))
  (modes byte_complete)
  (modules test_api_byte)
- (libraries pqc pqc-libjade pqc-libjade.for_testing alcotest ohex))
+ (libraries pqc-libjade pqc-libjade.for_testing alcotest ohex))
 
 (rule
  (alias runtest)
@@ -118,4 +118,4 @@
  (enabled_if
   (= %{architecture} amd64))
  (modules test_differential)
- (libraries pqc pqc-libjade mlkem alcotest ohex))
+ (libraries pqc-libjade mlkem alcotest ohex))

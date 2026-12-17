@@ -37,16 +37,16 @@
    (run ar rcs libpqc_jade.a %{deps})
    (run %{cc} -shared -o dllpqc_jade%{ext_dll} %{deps}))))
 
-; The externals, the CPU check and the functors. Installed because the two
-; libraries below need it; not an interface of its own.
+; The module types, the externals, the CPU check and the functors. Installed
+; because the two libraries below need it; not an interface of its own (the
+; module types are re-exported as Pqc_libjade.Ml_kem).
 
 (library
  (name pqc_libjade_internal)
  (public_name pqc-libjade.internal)
  (enabled_if
   (= %{architecture} amd64))
- (modules raw raw512 raw768 raw1024 cpu kem derand)
- (libraries pqc)
+ (modules ml_kem raw raw512 raw768 raw1024 cpu kem derand)
  (foreign_stubs
   (language c)
   (names pqc_libjade_stubs)
@@ -59,7 +59,7 @@
  (enabled_if
   (= %{architecture} amd64))
  (modules pqc_libjade)
- (libraries pqc pqc_libjade_internal))
+ (libraries pqc_libjade_internal))
 
 (library
  (name pqc_libjade_for_testing)
@@ -67,4 +67,4 @@
  (enabled_if
   (= %{architecture} amd64))
  (modules pqc_libjade_for_testing)
- (libraries pqc pqc_libjade_internal))
+ (libraries pqc_libjade pqc_libjade_internal))

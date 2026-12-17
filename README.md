@@ -1,17 +1,17 @@
 # pqc-ocaml
 
-Post-quantum cryptography for OCaml from existing verified implementations,
-with every unproved component written down.
+OCaml bindings to [libjade](https://github.com/formosa-crypto/formosa-libjade),
+Formosa Crypto's verified post-quantum cryptography for x86-64, with every
+unproved component written down.
 
-- `pqc`: the interface. `Pqc.Ml_kem.S` is the interface of the opam package
-  [`mlkem`](https://github.com/thevilledev/ocaml-pq) for one ML-KEM parameter
-  set, plus `backend` and `available`, so a backend can stand in wherever that
-  interface is expected (for instance `hpke`'s ML-KEM functor).
-- `pqc-libjade`: ML-KEM-512, -768 and -1024 (FIPS 203) on x86-64, from
-  [libjade](https://github.com/formosa-crypto/formosa-libjade)'s assembly,
-  whose functional correctness and memory safety are proved in EasyCrypt and
-  whose constant-time behaviour is checked by `jasmin-ct`. The assembly is
-  vendored unmodified from a pinned commit (`src/libjade/VENDOR.md`).
+`pqc-libjade` provides ML-KEM-512, -768 and -1024 (FIPS 203) from libjade's
+assembly, whose functional correctness and memory safety are proved in
+EasyCrypt and whose constant-time behaviour is checked by `jasmin-ct`. The
+assembly is vendored unmodified from a pinned commit (`src/libjade/VENDOR.md`).
+Each parameter-set module has type `Pqc_libjade.Ml_kem.S`: the interface of
+the opam package [`mlkem`](https://github.com/thevilledev/ocaml-pq), plus
+`backend` and `available`, so it can stand in wherever that interface is
+expected (for instance `hpke`'s ML-KEM functor).
 
 The design and the plan are in the document "Verified post-quantum bindings
 for OCaml". [`REGISTER.md`](REGISTER.md) lists what the binding trusts and the
@@ -21,15 +21,17 @@ This is not a FIPS 140 validated module.
 
 ## Status
 
-Phase 1 of the plan, for ML-KEM on x86-64, is done: the binding, its test
-evidence and the first trusted base register. Nothing in this repository is
-proved yet. Still to come:
+Phase 1 of the plan, for ML-KEM, is done: the binding, its test evidence and
+the first trusted base register. Nothing in this repository is proved yet.
+Still to come:
 
-- a portable backend from [mlkem-native](https://github.com/pq-code-package/mlkem-native)
-  and [mldsa-native](https://github.com/pq-code-package/mldsa-native), in the
-  `pqc` package;
-- ML-DSA (FIPS 204) from libjade and mldsa-native;
+- ML-DSA-44, -65 and -87 (FIPS 204), which libjade already provides, proved
+  correct and safe, at the pinned commit;
+- SLH-DSA (FIPS 205), once libjade merges it;
 - a Rocq specification of FIPS 203 (`Spec.v`) and proofs of the stubs against it.
+
+The package name is provisional: the repository is to become
+`tarides/libjade-ocaml`.
 
 ## Use
 

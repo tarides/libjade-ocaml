@@ -32,4 +32,4 @@ let enc_coins_size = 32
 let check_length what expected s =
   let actual = String.length s in
   if actual = expected then Ok ()
-  else Error (Pqc.Ml_kem.Invalid_length { what; expected; actual })
+  else Error (Ml_kem.Invalid_length { what; expected; actual })

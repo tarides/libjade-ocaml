@@ -9,7 +9,7 @@
  (foreign_stubs
   (language c)
   (names ct_stubs))
- (libraries pqc pqc-libjade.for_testing))
+ (libraries pqc-libjade pqc-libjade.for_testing))
 
 (rule
  (alias ct)

@@ -1,10 +1,11 @@
 (* Known-answer tests for pqc-libjade's ML-KEM, from external oracles only:
    NIST ACVP, C2SP CCTV and C2SP Wycheproof (see vectors/REVISIONS). Every
-   check goes through the OCaml API: the public modules (Pqc.Ml_kem.S) or the
-   deterministic ones of pqc-libjade.for_testing (Pqc.Ml_kem.DERAND). *)
+   check goes through the OCaml API: the public modules
+   (Pqc_libjade.Ml_kem.S) or the deterministic ones of pqc-libjade.for_testing
+   (Pqc_libjade.Ml_kem.DERAND). *)
 
-module type S = Pqc.Ml_kem.S
-module type DERAND = Pqc.Ml_kem.DERAND
+module type S = Pqc_libjade.Ml_kem.S
+module type DERAND = Pqc_libjade.Ml_kem.DERAND
 
 type set = { n : int; kem : (module S); derand : (module DERAND) }
 
@@ -36,7 +37,7 @@ let check_bytes msg expected actual = Alcotest.check bytes msg expected actual
 
 let ok msg = function
   | Ok v -> v
-  | Error e -> Alcotest.failf "%s: %a" msg Pqc.Ml_kem.pp_error e
+  | Error e -> Alcotest.failf "%s: %a" msg Pqc_libjade.Ml_kem.pp_error e
 
 let is_error = function Ok _ -> false | Error _ -> true
 

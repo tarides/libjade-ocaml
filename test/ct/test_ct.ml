@@ -18,7 +18,7 @@
 external secret : bytes -> int -> int -> unit = "pqc_ct_secret" [@@noalloc]
 external public : string -> unit = "pqc_ct_public" [@@noalloc]
 
-module type DERAND = Pqc.Ml_kem.DERAND
+module type DERAND = Pqc_libjade.Ml_kem.DERAND
 
 let sets : (int * (module DERAND)) list =
   [

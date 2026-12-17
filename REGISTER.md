@@ -6,8 +6,9 @@ without evidence is an open question, not an accepted risk. Nothing in this
 repository is proved yet (phase 1): the binding is tested and reviewed, and its
 proofs come later, against `Spec.v` in Rocq.
 
-Scope: `pqc` (the interface) and `pqc-libjade` (ML-KEM-512, -768 and -1024),
-libjade commit `202256f392c2fb2a9b3fbf97a019a49b4b901e7f`.
+Scope: `pqc-libjade` (ML-KEM-512, -768 and -1024, and the module types of
+`Pqc_libjade.Ml_kem`), libjade commit
+`202256f392c2fb2a9b3fbf97a019a49b4b901e7f`.
 
 Reviewer: blank until someone signs the entry off.
 
@@ -16,6 +17,7 @@ Reviewer: blank until someone signs the entry off.
 | Entry | Why it is trusted | Evidence | Reviewer |
 | --- | --- | --- | --- |
 | Functional correctness of `keypair_derand`, `enc_derand`, `dec` | Proved in EasyCrypt upstream, not in Rocq | `keygen_correct`, `encaps_correct`, `decaps_correct` in `proofs/mlkem/avx2/sct/correctness/<n>/correctness<n>.ec`; the encapsulation and decapsulation lemmas include the modulus and hash checks and the return code. Known-answer tests through the OCaml API (ACVP, Wycheproof, CCTV); byte-for-byte comparison with ocaml-pq's `mlkem`, an independent implementation (`test/test_differential.ml`) | |
+| Security of ML-KEM (IND-CCA) | Proved in EasyCrypt upstream for the specification only, and only for ML-KEM-768 and -1024; no theorem carries it to the code (libjade's ProvSec claim is `functional`); ML-KEM-512 has no security theorem and no ProvSec claim | `mlkem768_secure` and `mlkem1024_secure` in `proofs/mlkem/spec/properties/Security768.ec` and `Security1024.ec`; `provsec = "functional"` in `src/mlkem/avx2/sct/{768,1024}/meta.toml`, none in `512/meta.toml`. The binding itself makes no security claim beyond these | |
 | Correctness of `check_pk` and `check_sk` | Only their safety is proved upstream | ACVP `encapsulationKeyCheck` and `decapsulationKeyCheck` groups, CCTV `modulus` (every invalid coefficient in every position), Wycheproof invalid keys; same verdicts as `mlkem` on altered and random encapsulation keys | |
 | Memory safety of the exported functions | Proved in EasyCrypt upstream (`hoare` judgements, termination not covered) | `jade_kem_mlkem_mlkem<n>_amd64_avx2_*_proof` in `proofs/mlkem/avx2/sct/safety/<n>/safety<n>.ec`; Valgrind memcheck over the test suites (`dune build @memcheck`) | |
 | Exported wrappers (misspeculation-flag initialisation, stack zeroing) | Outside the correctness proofs, per libjade's `docs/assurance.md` | Known-answer tests run through them | |
@@ -35,7 +37,7 @@ Reviewer: blank until someone signs the entry off.
 | Sizes in `raw<n>.ml` | Copied from the headers by hand | Known-answer tests fail on any wrong size | |
 | CPU feature check (`available`) | Not proved | Checks CPUID AVX, AVX2, BMI1, BMI2, POPCNT and OSXSAVE, and XCR0 bits 1 and 2: the instructions the vendored assembly uses outside SSE (`andn`, `rorx`, `popcnt`, VEX). The false path is not tested yet (no machine without AVX2 at hand) | |
 | Sequential execution | The future proofs model one thread | Inputs are immutable strings and outputs are allocated per call, so no other domain can write them; the OCaml 5 test runs the binding in an effect handler and in four domains at once | |
-| The caller's `random` function | The binding can check only the length of what it returns | Documented in `Pqc.Ml_kem.S` | |
+| The caller's `random` function | The binding can check only the length of what it returns | Documented in `Pqc_libjade.Ml_kem.S` | |
 | Secret lifetime in the OCaml heap | Keys and shared secrets are OCaml strings: the GC may copy them, and nothing zeroes them | Documented limit (libjade zeroes the stack it used) | |
 | C and OCaml compilers, OCaml runtime | Unverified | Tests of the built native and bytecode programs | |
 | Test oracles | External | ACVP-Server, C2SP CCTV and Wycheproof at pinned revisions, with SHA-256 (`test/vectors/REVISIONS`, `SHA256SUMS`); CCTV `unluckysample` and the accumulated pq-crystals hashes left out: both date from 2023 and follow the FIPS 203 draft's key generation, G(d) instead of G(d \|\| k). ocaml-pq's `mlkem` 0.2.1 for the differential test | |

@@ -3,7 +3,7 @@
    produce byte-identical keys, ciphertexts and shared secrets, including on
    implicit rejection, and accept or reject the same encapsulation keys. *)
 
-module type S = Pqc.Ml_kem.S
+module type S = Pqc_libjade.Ml_kem.S
 
 (* The part of mlkem's interface used here. *)
 module type OTHER = sig

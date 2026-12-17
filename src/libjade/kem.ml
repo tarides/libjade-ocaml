@@ -1,15 +1,15 @@
-(* The public interface (Pqc.Ml_kem.S) over one libjade parameter set. *)
+(* The public interface (Ml_kem.S) over one libjade parameter set. *)
 
-module Make (R : Raw.S) : Pqc.Ml_kem.S = struct
+module Make (R : Raw.S) : Ml_kem.S = struct
   let backend = "libjade " ^ R.name ^ " amd64 avx2 sct"
   let available () = Cpu.ok
   let guard () = Cpu.guard backend
 
-  type nonrec error = Pqc.Ml_kem.error =
+  type nonrec error = Ml_kem.error =
     | Invalid_length of { what : string; expected : int; actual : int }
     | Invalid_encoding of string
 
-  let pp_error = Pqc.Ml_kem.pp_error
+  let pp_error = Ml_kem.pp_error
 
   type encapsulation_key = string
 

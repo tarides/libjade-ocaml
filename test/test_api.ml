@@ -2,7 +2,7 @@
    trips, input checks, misbehaving random functions, implicit rejection, and
    conformance to the ML-KEM interface that hpke consumes. *)
 
-module type S = Pqc.Ml_kem.S
+module type S = Pqc_libjade.Ml_kem.S
 
 (* hpke's MLKEM module type, copied from ocaml-hpke (lib/hpke.ml, ISC licence,
    (c) its contributors), so that drifting from it fails to compile. *)
@@ -57,7 +57,7 @@ let stream seed =
         state := (!state * 1103515245) + 12345;
         Char.chr ((!state lsr 16) land 0xff))
 
-let error = Alcotest.testable Pqc.Ml_kem.pp_error ( = )
+let error = Alcotest.testable Pqc_libjade.Ml_kem.pp_error ( = )
 let bytes = Alcotest.testable Ohex.pp String.equal
 
 let for_all f () =
@@ -112,7 +112,7 @@ let lengths _ (module K : S) =
     | Ok _ -> Alcotest.failf "%s of %d bytes accepted" what actual
     | Error e ->
         Alcotest.check error what
-          (Pqc.Ml_kem.Invalid_length { what; expected; actual })
+          (Pqc_libjade.Ml_kem.Invalid_length { what; expected; actual })
           e
   in
   List.iter
@@ -166,8 +166,9 @@ let backend_names () =
 let derand_lengths () =
   let module D = Pqc_libjade_for_testing.Mlkem768 in
   match D.keygen ~d:(String.make 31 'a') ~z:(String.make 32 'a') with
-  | Error (Pqc.Ml_kem.Invalid_length { what = "d"; expected = 32; actual = 31 })
-    ->
+  | Error
+      (Pqc_libjade.Ml_kem.Invalid_length
+         { what = "d"; expected = 32; actual = 31 }) ->
       ()
   | _ -> Alcotest.fail "short d accepted"
 

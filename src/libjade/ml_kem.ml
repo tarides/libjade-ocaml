@@ -1,4 +1,4 @@
-(** ML-KEM (FIPS 203): the interface every pqc backend implements.
+(** ML-KEM (FIPS 203): the interface of the parameter-set modules.
 
     {!S} is, member for member, the interface of the parameter-set modules of
     the opam package [mlkem] ([Mlkem.Mlkem768] and its siblings), plus
@@ -8,7 +8,7 @@
 
     {!DERAND} holds the deterministic, expanded-key entry points of FIPS 203.
     It is for known-answer tests and for stating proofs, not for protocols:
-    backends export it only from their [for_testing] library. *)
+    only the [for_testing] library exports it. *)
 
 type error =
   | Invalid_length of { what : string; expected : int; actual : int }
@@ -22,15 +22,15 @@ let pp_error ppf = function
         expected actual
   | Invalid_encoding what -> Format.fprintf ppf "invalid %s encoding" what
 
-(** One ML-KEM parameter set, as one backend implements it. *)
+(** One ML-KEM parameter set. *)
 module type S = sig
   val backend : string
   (** [backend] names the implementation, for instance
       ["libjade mlkem768 amd64 avx2 sct"]. *)
 
   val available : unit -> bool
-  (** [available ()] is [true] when this backend can run on this machine.
-      When it is [false], every function that runs the backend's code raises
+  (** [available ()] is [true] when this implementation can run on this
+      machine. When it is [false], every function that runs its code raises
       [Invalid_argument]; the length checks still answer. *)
 
   type nonrec error = error =

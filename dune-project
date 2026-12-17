@@ -1,6 +1,6 @@
 (lang dune 3.17)
 
-(name pqc)
+(name pqc-libjade)
 
 (generate_opam_files true)
 
@@ -14,25 +14,14 @@
 (license ISC)
 
 (package
- (name pqc)
- (synopsis "Post-quantum cryptography for OCaml: the shared interface")
- (description
-  "The module types that every pqc backend implements: ML-KEM (FIPS 203), with the interface of the opam package mlkem. Backends are separate packages, such as pqc-libjade.")
- (depends
-  (ocaml
-   (>= 4.14))))
-
-(package
  (name pqc-libjade)
- (synopsis "ML-KEM (FIPS 203) for OCaml on x86-64, from libjade's verified assembly")
+ (synopsis "OCaml bindings to libjade: verified post-quantum cryptography on x86-64")
  (description
-  "Bindings to libjade's ML-KEM-512, -768 and -1024 for x86-64 with AVX2, whose functional correctness and memory safety are proved in EasyCrypt and whose constant-time behaviour is checked by jasmin-ct. The assembly is vendored unmodified from a pinned upstream commit. Implements the pqc interface.")
+  "Bindings to libjade's ML-KEM-512, -768 and -1024 (FIPS 203) for x86-64 with AVX2, whose functional correctness and memory safety are proved in EasyCrypt and whose constant-time behaviour is checked by jasmin-ct. The assembly is vendored unmodified from a pinned upstream commit. The parameter-set modules have the interface of the opam package mlkem.")
  (license "ISC AND (CC0-1.0 OR Apache-2.0)")
  (depends
   (ocaml
    (>= 4.14))
-  (pqc
-   (= :version))
   (alcotest :with-test)
   (yojson
    (and

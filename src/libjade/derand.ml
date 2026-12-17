@@ -1,7 +1,7 @@
-(* The deterministic entry points (Pqc.Ml_kem.DERAND) over one libjade
+(* The deterministic entry points (Ml_kem.DERAND) over one libjade
    parameter set, for known-answer tests. *)
 
-module Make (R : Raw.S) : Pqc.Ml_kem.DERAND = struct
+module Make (R : Raw.S) : Ml_kem.DERAND = struct
   let guard () = Cpu.guard ("libjade " ^ R.name)
   let encapsulation_key_size = R.encapsulation_key_size
   let expanded_decapsulation_key_size = R.expanded_decapsulation_key_size
@@ -29,7 +29,7 @@ module Make (R : Raw.S) : Pqc.Ml_kem.DERAND = struct
     let k = Bytes.create Raw.shared_secret_size in
     if R.enc c k encapsulation_key randomness = 0 then
       Ok (Bytes.unsafe_to_string c, Bytes.unsafe_to_string k)
-    else Error (Pqc.Ml_kem.Invalid_encoding "encapsulation key")
+    else Error (Ml_kem.Invalid_encoding "encapsulation key")
 
   let decapsulate ~expanded_decapsulation_key ~ciphertext =
     let* () =
@@ -41,7 +41,7 @@ module Make (R : Raw.S) : Pqc.Ml_kem.DERAND = struct
     let k = Bytes.create Raw.shared_secret_size in
     if R.dec k ciphertext expanded_decapsulation_key = 0 then
       Ok (Bytes.unsafe_to_string k)
-    else Error (Pqc.Ml_kem.Invalid_encoding "decapsulation key")
+    else Error (Ml_kem.Invalid_encoding "decapsulation key")
 
   let check_encapsulation_key s =
     String.length s = encapsulation_key_size

@@ -4,8 +4,8 @@ Guidance for working in this repository.
 
 ## What this is
 
-`pqc-ocaml` (this directory will be renamed to that): post-quantum cryptography
-for OCaml by binding existing verified implementations, held to one standard: an
+`pqc-ocaml` (github.com/tarides/pqc-ocaml): post-quantum cryptography for OCaml
+by binding existing verified implementations, held to one standard: an
 explicitly documented trusted base. The design and its phases are in the
 Claude Docs document "Verified post-quantum bindings for OCaml"
 (https://claude.ai/artifact/BdHmWJ2GN2TUXuucjWYcTo); read it before design work.

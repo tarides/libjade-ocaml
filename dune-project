@@ -5,7 +5,7 @@
 (generate_opam_files true)
 
 (source
- (github cuihtlauac/pqc-ocaml))
+ (github tarides/pqc-ocaml))
 
 (authors "Cuihtlauac ALVARADO <cuihtlauac@tarides.com>")
 

@@ -14,6 +14,9 @@ jobs:
         ocaml-compiler: ["4.14", "5"]
     steps:
       - uses: actions/checkout@v7
+      # The runner's package index is stale: without this, setup-ocaml's first
+      # apt-get install fails and is retried after its own update.
+      - run: sudo apt-get update
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: ${{ matrix.ocaml-compiler }}
@@ -47,6 +50,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           path: pqc-ocaml
+      - run: sudo apt-get update
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: "5"

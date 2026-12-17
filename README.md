@@ -46,7 +46,8 @@ not run on MirageOS/Solo5, which does not enable AVX for its guests.
 
 ```
 opam exec -- dune build
-opam exec -- dune runtest            # known answers, API, OCaml 5 runtime, bytecode
+opam exec -- dune runtest            # known answers, API, comparison with mlkem,
+                                     # OCaml 5 runtime, bytecode
 opam exec -- dune build @memcheck    # the tests under Valgrind memcheck
 opam exec -- dune build @ct          # constant-time check under Valgrind
 scripts/check-provenance.sh          # vendored files = the pinned libjade commit

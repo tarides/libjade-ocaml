@@ -108,3 +108,11 @@
   (= %{architecture} amd64))
  (modules readme_example)
  (libraries pqc-libjade mirage-crypto-rng mirage-crypto-rng.unix))
+
+(test
+ (name test_differential)
+ (package pqc-libjade)
+ (enabled_if
+  (= %{architecture} amd64))
+ (modules test_differential)
+ (libraries pqc pqc-libjade mlkem alcotest ohex))

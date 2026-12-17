@@ -15,8 +15,8 @@ Reviewer: blank until someone signs the entry off.
 
 | Entry | Why it is trusted | Evidence | Reviewer |
 | --- | --- | --- | --- |
-| Functional correctness of `keypair_derand`, `enc_derand`, `dec` | Proved in EasyCrypt upstream, not in Rocq | `keygen_correct`, `encaps_correct`, `decaps_correct` in `proofs/mlkem/avx2/sct/correctness/<n>/correctness<n>.ec`; the encapsulation and decapsulation lemmas include the modulus and hash checks and the return code. Known-answer tests through the OCaml API (ACVP, Wycheproof, CCTV) | |
-| Correctness of `check_pk` and `check_sk` | Only their safety is proved upstream | ACVP `encapsulationKeyCheck` and `decapsulationKeyCheck` groups, CCTV `modulus` (every invalid coefficient in every position), Wycheproof invalid keys | |
+| Functional correctness of `keypair_derand`, `enc_derand`, `dec` | Proved in EasyCrypt upstream, not in Rocq | `keygen_correct`, `encaps_correct`, `decaps_correct` in `proofs/mlkem/avx2/sct/correctness/<n>/correctness<n>.ec`; the encapsulation and decapsulation lemmas include the modulus and hash checks and the return code. Known-answer tests through the OCaml API (ACVP, Wycheproof, CCTV); byte-for-byte comparison with ocaml-pq's `mlkem`, an independent implementation (`test/test_differential.ml`) | |
+| Correctness of `check_pk` and `check_sk` | Only their safety is proved upstream | ACVP `encapsulationKeyCheck` and `decapsulationKeyCheck` groups, CCTV `modulus` (every invalid coefficient in every position), Wycheproof invalid keys; same verdicts as `mlkem` on altered and random encapsulation keys | |
 | Memory safety of the exported functions | Proved in EasyCrypt upstream (`hoare` judgements, termination not covered) | `jade_kem_mlkem_mlkem<n>_amd64_avx2_*_proof` in `proofs/mlkem/avx2/sct/safety/<n>/safety<n>.ec`; Valgrind memcheck over the test suites (`dune build @memcheck`) | |
 | Exported wrappers (misspeculation-flag initialisation, stack zeroing) | Outside the correctness proofs, per libjade's `docs/assurance.md` | Known-answer tests run through them | |
 | C headers `mlkem<n>.h` | Declare the assembly's C interface; not verified | Review against the assembly's argument order; known-answer tests | |
@@ -31,14 +31,14 @@ Reviewer: blank until someone signs the entry off.
 | --- | --- | --- | --- |
 | Vendored files are libjade's | Copied, not built here from Jasmin | `src/libjade/VENDOR.md` (SHA-256 per file); `scripts/check-provenance.sh` compares them with the pinned commit | |
 | C stubs (`pqc_libjade_stubs.c`) | Not proved yet | Review; every external is `[@@noalloc]`, neither allocates nor raises nor calls back, and only passes pointers and returns libjade's int; known-answer tests | |
-| OCaml wrapper (`raw*.ml`, `kem.ml`, `derand.ml`) | Not proved yet | Review: every length is checked in OCaml before a C call; inputs are immutable strings and outputs fresh bytes, so libjade's no-overlap and no-concurrent-writer preconditions hold; known-answer and API tests | |
+| OCaml wrapper (`raw*.ml`, `kem.ml`, `derand.ml`) | Not proved yet | Review: every length is checked in OCaml before a C call; inputs are immutable strings and outputs fresh bytes, so libjade's no-overlap and no-concurrent-writer preconditions hold; known-answer, API and differential tests | |
 | Sizes in `raw<n>.ml` | Copied from the headers by hand | Known-answer tests fail on any wrong size | |
 | CPU feature check (`available`) | Not proved | Checks CPUID AVX, AVX2, BMI1, BMI2, POPCNT and OSXSAVE, and XCR0 bits 1 and 2: the instructions the vendored assembly uses outside SSE (`andn`, `rorx`, `popcnt`, VEX). The false path is not tested yet (no machine without AVX2 at hand) | |
 | Sequential execution | The future proofs model one thread | Inputs are immutable strings and outputs are allocated per call, so no other domain can write them; the OCaml 5 test runs the binding in an effect handler and in four domains at once | |
 | The caller's `random` function | The binding can check only the length of what it returns | Documented in `Pqc.Ml_kem.S` | |
 | Secret lifetime in the OCaml heap | Keys and shared secrets are OCaml strings: the GC may copy them, and nothing zeroes them | Documented limit (libjade zeroes the stack it used) | |
 | C and OCaml compilers, OCaml runtime | Unverified | Tests of the built native and bytecode programs | |
-| Test oracles | External | ACVP-Server, C2SP CCTV and Wycheproof at pinned revisions, with SHA-256 (`test/vectors/REVISIONS`, `SHA256SUMS`); CCTV `unluckysample` left out because it follows the FIPS 203 draft | |
+| Test oracles | External | ACVP-Server, C2SP CCTV and Wycheproof at pinned revisions, with SHA-256 (`test/vectors/REVISIONS`, `SHA256SUMS`); CCTV `unluckysample` and the accumulated pq-crystals hashes left out: both date from 2023 and follow the FIPS 203 draft's key generation, G(d) instead of G(d \|\| k). ocaml-pq's `mlkem` 0.2.1 for the differential test | |
 
 ## Not covered by `@memcheck`
 

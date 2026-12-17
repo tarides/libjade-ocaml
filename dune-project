@@ -42,4 +42,8 @@
   (mirage-crypto-rng
    (and
     :with-test
-    (>= 1.0)))))
+    (>= 1.0)))
+  (mlkem
+   (and
+    :with-test
+    (>= 0.2.1)))))

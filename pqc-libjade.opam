@@ -17,6 +17,7 @@ depends: [
   "yojson" {with-test & >= "2.0"}
   "ohex" {with-test}
   "mirage-crypto-rng" {with-test & >= "1.0"}
+  "mlkem" {with-test & >= "0.2.1"}
   "odoc" {with-doc}
 ]
 build: [

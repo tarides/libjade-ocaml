@@ -1,0 +1,70 @@
+; libjade's assembly, one object per parameter set, assembled unmodified.
+
+(rule
+ (enabled_if
+  (= %{architecture} amd64))
+ (targets jade_mlkem512.o)
+ (deps vendor/asm/mlkem/avx2/mlkem512_avx2_sct.s)
+ (action
+  (run %{cc} -c %{deps} -o %{targets})))
+
+(rule
+ (enabled_if
+  (= %{architecture} amd64))
+ (targets jade_mlkem768.o)
+ (deps vendor/asm/mlkem/avx2/mlkem768_avx2_sct.s)
+ (action
+  (run %{cc} -c %{deps} -o %{targets})))
+
+(rule
+ (enabled_if
+  (= %{architecture} amd64))
+ (targets jade_mlkem1024.o)
+ (deps vendor/asm/mlkem/avx2/mlkem1024_avx2_sct.s)
+ (action
+  (run %{cc} -c %{deps} -o %{targets})))
+
+; The three objects as one archive for native code and one shared library
+; for bytecode: extra_objects would reach only the former.
+
+(rule
+ (enabled_if
+  (= %{architecture} amd64))
+ (targets libpqc_jade.a dllpqc_jade%{ext_dll})
+ (deps jade_mlkem512.o jade_mlkem768.o jade_mlkem1024.o)
+ (action
+  (progn
+   (run ar rcs libpqc_jade.a %{deps})
+   (run %{cc} -shared -o dllpqc_jade%{ext_dll} %{deps}))))
+
+; The externals, the CPU check and the functors. Installed because the two
+; libraries below need it; not an interface of its own.
+
+(library
+ (name pqc_libjade_internal)
+ (public_name pqc-libjade.internal)
+ (enabled_if
+  (= %{architecture} amd64))
+ (modules raw raw512 raw768 raw1024 cpu kem derand)
+ (libraries pqc)
+ (foreign_stubs
+  (language c)
+  (names pqc_libjade_stubs)
+  (include_dirs vendor/src/include))
+ (foreign_archives pqc_jade))
+
+(library
+ (name pqc_libjade)
+ (public_name pqc-libjade)
+ (enabled_if
+  (= %{architecture} amd64))
+ (modules pqc_libjade)
+ (libraries pqc pqc_libjade_internal))
+
+(library
+ (name pqc_libjade_for_testing)
+ (public_name pqc-libjade.for_testing)
+ (enabled_if
+  (= %{architecture} amd64))
+ (modules pqc_libjade_for_testing)
+ (libraries pqc pqc_libjade_internal))

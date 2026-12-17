@@ -1,0 +1,110 @@
+; CCTV ships its bad encapsulation keys gzipped.
+
+(rule
+ (enabled_if
+  (= %{architecture} amd64))
+ (targets modulus512.txt)
+ (action
+  (with-stdout-to
+   %{targets}
+   (run gzip -dc %{dep:vectors/cctv/modulus/ML-KEM-512.txt.gz}))))
+
+(rule
+ (enabled_if
+  (= %{architecture} amd64))
+ (targets modulus768.txt)
+ (action
+  (with-stdout-to
+   %{targets}
+   (run gzip -dc %{dep:vectors/cctv/modulus/ML-KEM-768.txt.gz}))))
+
+(rule
+ (enabled_if
+  (= %{architecture} amd64))
+ (targets modulus1024.txt)
+ (action
+  (with-stdout-to
+   %{targets}
+   (run gzip -dc %{dep:vectors/cctv/modulus/ML-KEM-1024.txt.gz}))))
+
+(test
+ (name test_vectors)
+ (package pqc-libjade)
+ (enabled_if
+  (= %{architecture} amd64))
+ (modules test_vectors)
+ (libraries pqc pqc-libjade pqc-libjade.for_testing alcotest yojson ohex)
+ (deps
+  (source_tree vectors)
+  modulus512.txt
+  modulus768.txt
+  modulus1024.txt))
+
+(test
+ (name test_api)
+ (package pqc-libjade)
+ (enabled_if
+  (= %{architecture} amd64))
+ (modules test_api)
+ (libraries pqc pqc-libjade pqc-libjade.for_testing alcotest ohex))
+
+(test
+ (name test_runtime)
+ (package pqc-libjade)
+ (enabled_if
+  (and
+   (= %{architecture} amd64)
+   (>= %{ocaml_version} 5.0)))
+ (modules test_runtime)
+ (libraries pqc-libjade alcotest))
+
+; The API test again as bytecode, with the C stubs and the assembly linked in:
+; checks that libjade's objects reach bytecode programs too.
+
+(rule
+ (enabled_if
+  (= %{architecture} amd64))
+ (action
+  (copy test_api.ml test_api_byte.ml)))
+
+(executable
+ (name test_api_byte)
+ (enabled_if
+  (= %{architecture} amd64))
+ (modes byte_complete)
+ (modules test_api_byte)
+ (libraries pqc pqc-libjade pqc-libjade.for_testing alcotest ohex))
+
+(rule
+ (alias runtest)
+ (package pqc-libjade)
+ (enabled_if
+  (= %{architecture} amd64))
+ (action
+  (run %{dep:test_api_byte.bc.exe})))
+
+; `dune build @memcheck`: the known-answer and API tests under Valgrind
+; memcheck. test_runtime is left out: memcheck does not model the OCaml 5
+; runtime's fiber stacks and reports the runtime's own stack switches.
+
+(rule
+ (alias memcheck)
+ (enabled_if
+  (= %{architecture} amd64))
+ (deps
+  (source_tree vectors)
+  modulus512.txt
+  modulus768.txt
+  modulus1024.txt)
+ (action
+  (progn
+   (run valgrind -q --error-exitcode=1 %{dep:test_vectors.exe})
+   (run valgrind -q --error-exitcode=1 %{dep:test_api.exe}))))
+
+(test
+ (name readme_example)
+ (package pqc-libjade)
+ (enabled_if
+  (= %{architecture} amd64))
+ (modules readme_example)
+ (libraries pqc-libjade mirage-crypto-rng mirage-crypto-rng.unix))

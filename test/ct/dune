@@ -1,0 +1,24 @@
+; The constant-time test: `dune build @ct` runs it under Valgrind memcheck.
+; Without Valgrind installed, `dune build` still builds it, as a no-op.
+
+(executable
+ (name test_ct)
+ (enabled_if
+  (= %{architecture} amd64))
+ (modules test_ct)
+ (foreign_stubs
+  (language c)
+  (names ct_stubs))
+ (libraries pqc pqc-libjade.for_testing))
+
+(rule
+ (alias ct)
+ (enabled_if
+  (= %{architecture} amd64))
+ (action
+  (progn
+   (run valgrind -q --error-exitcode=1 %{dep:test_ct.exe})
+   ; The control: memcheck must report the deliberate leak.
+   (with-accepted-exit-codes
+    1
+    (run valgrind -q --error-exitcode=1 %{dep:test_ct.exe} leak)))))

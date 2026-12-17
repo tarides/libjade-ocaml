@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    # x86-64 runners with AVX2: test_api checks that available () holds.
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ocaml-compiler: ["4.14", "5"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: ${{ matrix.ocaml-compiler }}
+      - run: opam install . --deps-only --with-test
+      - run: opam exec -- dune build
+      - run: opam exec -- dune runtest
+      - run: opam lint pqc.opam pqc-libjade.opam
+
+  evidence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y valgrind
+      - uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: "5"
+      - run: opam install . --deps-only --with-test
+      - run: scripts/fetch-vectors.sh --check
+      - run: scripts/check-provenance.sh
+      - run: opam exec -- dune build @memcheck @ct
+
+  jasmin-rebuild:
+    # The vendored assembly is what jasminc 2026.09.0, the version libjade
+    # pins, produces from the pinned libjade sources.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: "5"
+      - run: opam install jasmin.2026.09.0
+      - run: opam exec -- scripts/check-provenance.sh --rebuild

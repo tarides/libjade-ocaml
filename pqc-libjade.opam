@@ -7,8 +7,8 @@ description:
 maintainer: ["Cuihtlauac ALVARADO <cuihtlauac@tarides.com>"]
 authors: ["Cuihtlauac ALVARADO <cuihtlauac@tarides.com>"]
 license: "ISC AND (CC0-1.0 OR Apache-2.0)"
-homepage: "https://github.com/tarides/pqc-ocaml"
-bug-reports: "https://github.com/tarides/pqc-ocaml/issues"
+homepage: "https://github.com/tarides/libjade-ocaml"
+bug-reports: "https://github.com/tarides/libjade-ocaml/issues"
 depends: [
   "dune" {>= "3.17"}
   "ocaml" {>= "4.14"}
@@ -33,5 +33,5 @@ build: [
     "@doc" {with-doc}
   ]
 ]
-dev-repo: "git+https://github.com/tarides/pqc-ocaml.git"
+dev-repo: "git+https://github.com/tarides/libjade-ocaml.git"
 available: arch = "x86_64"

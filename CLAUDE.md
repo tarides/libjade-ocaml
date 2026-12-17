@@ -4,8 +4,8 @@ Guidance for working in this repository.
 
 ## What this is
 
-`pqc-ocaml` (github.com/tarides/pqc-ocaml, to be renamed
-`tarides/libjade-ocaml`): the OCaml binding of Formosa Crypto's libjade
+`libjade-ocaml` (github.com/tarides/libjade-ocaml, formerly
+`tarides/pqc-ocaml`): the OCaml binding of Formosa Crypto's libjade
 (verified post-quantum cryptography for x86-64), held to one standard: an
 explicitly documented trusted base. ML-KEM is done; ML-DSA comes next, then
 SLH-DSA once libjade merges it. Other implementations (mlkem-native,

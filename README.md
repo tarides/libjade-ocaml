@@ -1,4 +1,4 @@
-# pqc-ocaml
+# libjade-ocaml
 
 OCaml bindings to [libjade](https://github.com/formosa-crypto/formosa-libjade),
 Formosa Crypto's verified post-quantum cryptography for x86-64, with every
@@ -30,8 +30,7 @@ Still to come:
 - SLH-DSA (FIPS 205), once libjade merges it;
 - a Rocq specification of FIPS 203 (`Spec.v`) and proofs of the stubs against it.
 
-The package name is provisional: the repository is to become
-`tarides/libjade-ocaml`.
+The package name, `pqc-libjade`, is provisional.
 
 ## Use
 

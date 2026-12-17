@@ -68,7 +68,8 @@ Test dependencies: alcotest, yojson, ohex, mirage-crypto-rng, mlkem; the
   `test/test_differential.ml` compares results with `mlkem` byte for byte;
   both must keep passing. Additions beyond `mlkem`'s interface need a reason.
 - `pqc` must keep building on OCaml 4.14 (CI tests 4.14 and 5); OCaml 5-only
-  tests go behind `enabled_if (>= %{ocaml_version} 5.0)`.
+  tests go behind `build_if (>= %{ocaml_version} 5.0)`: in a `test` stanza,
+  `enabled_if` only skips the run, and the executable is still compiled.
 - `test_runtime.exe` stays out of `@memcheck`: Valgrind does not model OCaml 5
   fiber stacks. `@ct` keeps its control run, which must report a deliberate leak.
 

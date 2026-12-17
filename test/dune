@@ -48,10 +48,13 @@
  (modules test_api)
  (libraries pqc pqc-libjade pqc-libjade.for_testing alcotest ohex))
 
+; build_if, not enabled_if: in a test stanza, enabled_if only stops the run,
+; and OCaml 4.14 cannot compile this test (it uses Effect).
+
 (test
  (name test_runtime)
  (package pqc-libjade)
- (enabled_if
+ (build_if
   (and
    (= %{architecture} amd64)
    (>= %{ocaml_version} 5.0)))

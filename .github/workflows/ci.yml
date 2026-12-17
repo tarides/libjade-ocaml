@@ -13,7 +13,7 @@ jobs:
       matrix:
         ocaml-compiler: ["4.14", "5"]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: ${{ matrix.ocaml-compiler }}
@@ -25,7 +25,7 @@ jobs:
   evidence:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y valgrind
       - uses: ocaml/setup-ocaml@v3
         with:
@@ -40,9 +40,15 @@ jobs:
     # pins, produces from the pinned libjade sources.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # Checked out into a subdirectory: setup-ocaml puts the switch in the
+      # workspace, and jasmin's build runs dune without --root, so with our
+      # dune-project above the switch, dune takes this repository as its root,
+      # which opam's build sandbox mounts read-only.
+      - uses: actions/checkout@v7
+        with:
+          path: pqc-ocaml
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: "5"
       - run: opam install jasmin.2026.09.0
-      - run: opam exec -- scripts/check-provenance.sh --rebuild
+      - run: opam exec -- pqc-ocaml/scripts/check-provenance.sh --rebuild

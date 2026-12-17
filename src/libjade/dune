@@ -24,14 +24,44 @@
  (action
   (run %{cc} -c %{deps} -o %{targets})))
 
-; The three objects as one archive for native code and one shared library
+(rule
+ (enabled_if
+  (= %{architecture} amd64))
+ (targets jade_mldsa44.o)
+ (deps vendor/asm/mldsa/avx2/mldsa44_avx2_sct.s)
+ (action
+  (run %{cc} -c %{deps} -o %{targets})))
+
+(rule
+ (enabled_if
+  (= %{architecture} amd64))
+ (targets jade_mldsa65.o)
+ (deps vendor/asm/mldsa/avx2/mldsa65_avx2_sct.s)
+ (action
+  (run %{cc} -c %{deps} -o %{targets})))
+
+(rule
+ (enabled_if
+  (= %{architecture} amd64))
+ (targets jade_mldsa87.o)
+ (deps vendor/asm/mldsa/avx2/mldsa87_avx2_sct.s)
+ (action
+  (run %{cc} -c %{deps} -o %{targets})))
+
+; The objects as one archive for native code and one shared library
 ; for bytecode: extra_objects would reach only the former.
 
 (rule
  (enabled_if
   (= %{architecture} amd64))
  (targets libpqc_jade.a dllpqc_jade%{ext_dll})
- (deps jade_mlkem512.o jade_mlkem768.o jade_mlkem1024.o)
+ (deps
+  jade_mlkem512.o
+  jade_mlkem768.o
+  jade_mlkem1024.o
+  jade_mldsa44.o
+  jade_mldsa65.o
+  jade_mldsa87.o)
  (action
   (progn
    (run ar rcs libpqc_jade.a %{deps})
@@ -39,14 +69,29 @@
 
 ; The module types, the externals, the CPU check and the functors. Installed
 ; because the two libraries below need it; not an interface of its own (the
-; module types are re-exported as Pqc_libjade.Ml_kem).
+; module types are re-exported as Pqc_libjade.Ml_kem and Pqc_libjade.Ml_dsa).
 
 (library
  (name pqc_libjade_internal)
  (public_name pqc-libjade.internal)
  (enabled_if
   (= %{architecture} amd64))
- (modules ml_kem raw raw512 raw768 raw1024 cpu kem derand)
+ (modules
+  ml_kem
+  raw
+  raw512
+  raw768
+  raw1024
+  cpu
+  kem
+  derand
+  ml_dsa
+  raw_dsa
+  raw_dsa44
+  raw_dsa65
+  raw_dsa87
+  dsa
+  dsa_derand)
  (foreign_stubs
   (language c)
   (names pqc_libjade_stubs)

@@ -46,12 +46,12 @@ fi
 
 if $rebuild; then
   jasminc -version
-  for n in 512 768 1024; do
-    rm -f "$work/asm/mlkem/avx2/mlkem${n}_avx2_sct.s"
+  asm=$(for f in $LIBJADE_FILES; do case $f in *.s) echo "$f" ;; esac; done)
+  for f in $asm; do
+    rm -f "$work/$f"
   done
   make -s -C "$work/src" extract-asm >/dev/null
-  for n in 512 768 1024; do
-    f=asm/mlkem/avx2/mlkem${n}_avx2_sct.s
+  for f in $asm; do
     if ! cmp -s "$work/$f" "$vendor/$f"; then
       echo "jasminc output DIFFERS from vendored $f" >&2
       status=1

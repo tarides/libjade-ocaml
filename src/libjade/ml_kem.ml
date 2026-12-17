@@ -104,13 +104,17 @@ module type DERAND = sig
       ML-KEM.KeyGen_internal(d, z) (FIPS 203, Algorithm 16). *)
 
   val encapsulate :
-    encapsulation_key:string -> randomness:string -> (string * string, error) result
+    encapsulation_key:string ->
+    randomness:string ->
+    (string * string, error) result
   (** [encapsulate ~encapsulation_key ~randomness] is
       [(ciphertext, shared_secret)], ML-KEM.Encaps_internal (Algorithm 17),
       after the length and modulus checks of the key. *)
 
   val decapsulate :
-    expanded_decapsulation_key:string -> ciphertext:string -> (string, error) result
+    expanded_decapsulation_key:string ->
+    ciphertext:string ->
+    (string, error) result
   (** [decapsulate ~expanded_decapsulation_key ~ciphertext] is the shared
       secret of ML-KEM.Decaps_internal (Algorithm 18), after the length checks
       and the hash check of the key (FIPS 203, Section 7.3). *)

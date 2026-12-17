@@ -1,10 +1,11 @@
-/* Stubs between OCaml and libjade's ML-KEM assembly.
+/* Stubs between OCaml and libjade's ML-KEM and ML-DSA assembly.
 
    Every stub is called through a [@@noalloc] external: it neither allocates
    nor raises nor calls back into OCaml, so the GC cannot run, move a value or
-   see a half-written one during the call. The OCaml side
-   (pqc_libjade__Jade_kem) checks every length before calling, passes inputs
-   as immutable strings and outputs as bytes it has just allocated, so the
+   see a half-written one during the call. The OCaml side (raw*.ml,
+   raw_dsa*.ml, and the functors in kem.ml, derand.ml, dsa.ml and
+   dsa_derand.ml) checks every length before calling, passes inputs as
+   immutable strings and outputs as bytes it has just allocated, so the
    libjade preconditions hold: regions of the sizes in the headers, no overlap,
    no concurrent writer. Each stub returns libjade's int result as an OCaml
    int. */
@@ -17,10 +18,14 @@
 #include "mlkem512.h"
 #include "mlkem768.h"
 #include "mlkem1024.h"
+#include "mldsa44.h"
+#include "mldsa65.h"
+#include "mldsa87.h"
 
-/* libjade's ML-KEM uses AVX2 and, outside AVX2, ANDN (BMI1), RORX (BMI2) and
-   POPCNT. AVX state must also be enabled by the operating system (OSXSAVE and
-   XCR0 bits 1 and 2), or the first VEX instruction faults. */
+/* libjade's ML-KEM and ML-DSA use AVX2 and, outside AVX2, ANDN and TZCNT
+   (BMI1), PEXT, RORX and SHRX (BMI2) and POPCNT. AVX state must also be
+   enabled by the operating system (OSXSAVE and XCR0 bits 1 and 2), or the
+   first VEX instruction faults. */
 static int pqc_libjade_cpu_ok(void) {
   unsigned int a, b, c, d;
   if (!__get_cpuid(1, &a, &b, &c, &d)) return 0;
@@ -65,3 +70,31 @@ value pqc_libjade_available(value unit) {
 PQC_LIBJADE_MLKEM(512)
 PQC_LIBJADE_MLKEM(768)
 PQC_LIBJADE_MLKEM(1024)
+
+/* ML-DSA passes the context as a (pointer, length) pair and the message as a
+   pointer and a length, both as 64-bit integers. The strings do not move
+   during a noalloc call, so their addresses stay valid. */
+#define PTR64(v) ((uint64_t)(uintptr_t)String_val(v))
+#define LEN64(v) ((uint64_t)caml_string_length(v))
+
+#define PQC_LIBJADE_MLDSA(N)                                                  \
+  value pqc_libjade_mldsa##N##_keygen(value pk, value sk, value xi) {         \
+    ml_dsa_##N##_keygen(U8(pk), U8(sk), CU8(xi));                             \
+    return Val_int(0);                                                        \
+  }                                                                           \
+  value pqc_libjade_mldsa##N##_sign(value sig, value sk, value ctx,           \
+                                    value msg, value rnd) {                   \
+    const uint64_t context[2] = {PTR64(ctx), LEN64(ctx)};                     \
+    return Val_int(ml_dsa_##N##_sign(U8(sig), CU8(sk), context, PTR64(msg),   \
+                                     LEN64(msg), CU8(rnd)));                  \
+  }                                                                           \
+  value pqc_libjade_mldsa##N##_verify(value pk, value ctx, value msg,         \
+                                      value sig) {                            \
+    const uint64_t context[2] = {PTR64(ctx), LEN64(ctx)};                     \
+    return Val_int(ml_dsa_##N##_verify(CU8(pk), context, PTR64(msg),          \
+                                       LEN64(msg), CU8(sig)));                \
+  }
+
+PQC_LIBJADE_MLDSA(44)
+PQC_LIBJADE_MLDSA(65)
+PQC_LIBJADE_MLDSA(87)

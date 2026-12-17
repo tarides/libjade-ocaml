@@ -41,11 +41,29 @@
   modulus1024.txt))
 
 (test
+ (name test_dsa_vectors)
+ (package pqc-libjade)
+ (enabled_if
+  (= %{architecture} amd64))
+ (modules test_dsa_vectors)
+ (libraries pqc-libjade pqc-libjade.for_testing alcotest yojson ohex)
+ (deps
+  (source_tree vectors)))
+
+(test
  (name test_api)
  (package pqc-libjade)
  (enabled_if
   (= %{architecture} amd64))
  (modules test_api)
+ (libraries pqc-libjade pqc-libjade.for_testing alcotest ohex))
+
+(test
+ (name test_dsa_api)
+ (package pqc-libjade)
+ (enabled_if
+  (= %{architecture} amd64))
+ (modules test_dsa_api)
  (libraries pqc-libjade pqc-libjade.for_testing alcotest ohex))
 
 ; build_if, not enabled_if: in a test stanza, enabled_if only stops the run,
@@ -61,8 +79,8 @@
  (modules test_runtime)
  (libraries pqc-libjade alcotest))
 
-; The API test again as bytecode, with the C stubs and the assembly linked in:
-; checks that libjade's objects reach bytecode programs too.
+; The API tests again as bytecode, with the C stubs and the assembly linked
+; in: checks that libjade's objects reach bytecode programs too.
 
 (rule
  (enabled_if
@@ -70,12 +88,18 @@
  (action
   (copy test_api.ml test_api_byte.ml)))
 
-(executable
- (name test_api_byte)
+(rule
+ (enabled_if
+  (= %{architecture} amd64))
+ (action
+  (copy test_dsa_api.ml test_dsa_api_byte.ml)))
+
+(executables
+ (names test_api_byte test_dsa_api_byte)
  (enabled_if
   (= %{architecture} amd64))
  (modes byte_complete)
- (modules test_api_byte)
+ (modules test_api_byte test_dsa_api_byte)
  (libraries pqc-libjade pqc-libjade.for_testing alcotest ohex))
 
 (rule
@@ -84,7 +108,9 @@
  (enabled_if
   (= %{architecture} amd64))
  (action
-  (run %{dep:test_api_byte.bc.exe})))
+  (progn
+   (run %{dep:test_api_byte.bc.exe})
+   (run %{dep:test_dsa_api_byte.bc.exe}))))
 
 ; `dune build @memcheck`: the known-answer and API tests under Valgrind
 ; memcheck. test_runtime is left out: memcheck does not model the OCaml 5
@@ -102,7 +128,9 @@
  (action
   (progn
    (run valgrind -q --error-exitcode=1 %{dep:test_vectors.exe})
-   (run valgrind -q --error-exitcode=1 %{dep:test_api.exe}))))
+   (run valgrind -q --error-exitcode=1 %{dep:test_api.exe})
+   (run valgrind -q --error-exitcode=1 %{dep:test_dsa_vectors.exe})
+   (run valgrind -q --error-exitcode=1 %{dep:test_dsa_api.exe}))))
 
 (test
  (name readme_example)
@@ -119,3 +147,11 @@
   (= %{architecture} amd64))
  (modules test_differential)
  (libraries pqc-libjade mlkem alcotest ohex))
+
+(test
+ (name test_dsa_differential)
+ (package pqc-libjade)
+ (enabled_if
+  (= %{architecture} amd64))
+ (modules test_dsa_differential)
+ (libraries pqc-libjade mldsa alcotest ohex))

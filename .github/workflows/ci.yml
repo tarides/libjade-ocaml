@@ -40,7 +40,9 @@ jobs:
 
   jasmin-rebuild:
     # The vendored assembly is what jasminc 2026.09.0, the version libjade
-    # pins, produces from the pinned libjade sources.
+    # pins, produces from the pinned libjade sources; and ML-DSA signing is
+    # constant time up to libjade's declassifications, which needs jasminc's
+    # line information to tell them apart.
     runs-on: ubuntu-latest
     steps:
       # Checked out into a subdirectory: setup-ocaml puts the switch in the
@@ -50,9 +52,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           path: pqc-ocaml
-      - run: sudo apt-get update
+      - run: sudo apt-get update && sudo apt-get install -y valgrind
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: "5"
       - run: opam install jasmin.2026.09.0
       - run: opam exec -- pqc-ocaml/scripts/check-provenance.sh --rebuild
+      - run: opam install ./pqc-ocaml --deps-only
+      - run: opam exec -- pqc-ocaml/scripts/check-ct-mldsa.sh

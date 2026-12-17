@@ -9,7 +9,10 @@
  (foreign_stubs
   (language c)
   (names ct_stubs))
- (libraries pqc-libjade pqc-libjade.for_testing))
+ ; Not position-independent, so that scripts/check-ct-mldsa.sh can map the
+ ; addresses memcheck reports to the assembly's link-time addresses.
+ (link_flags (-ccopt -no-pie))
+ (libraries pqc-libjade pqc-libjade.for_testing pqc-libjade.internal))
 
 (rule
  (alias ct)

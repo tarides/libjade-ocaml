@@ -3,7 +3,7 @@ opam-version: "2.0"
 synopsis:
   "OCaml bindings to libjade: verified post-quantum cryptography on x86-64"
 description:
-  "Bindings to libjade's ML-KEM-512, -768 and -1024 (FIPS 203) for x86-64 with AVX2, whose functional correctness and memory safety are proved in EasyCrypt and whose constant-time behaviour is checked by jasmin-ct. The assembly is vendored unmodified from a pinned upstream commit. The parameter-set modules have the interface of the opam package mlkem."
+  "Bindings to libjade's ML-KEM-512, -768 and -1024 (FIPS 203) and ML-DSA-44, -65 and -87 (FIPS 204) for x86-64 with AVX2, whose functional correctness and memory safety are proved in EasyCrypt and whose constant-time behaviour is checked by jasmin-ct. The assembly is vendored unmodified from a pinned upstream commit. The ML-KEM modules have the interface of the opam package mlkem; the ML-DSA modules follow the opam package mldsa, with the key names of FIPS 204."
 maintainer: ["Cuihtlauac ALVARADO <cuihtlauac@tarides.com>"]
 authors: ["Cuihtlauac ALVARADO <cuihtlauac@tarides.com>"]
 license: "ISC AND (CC0-1.0 OR Apache-2.0)"
@@ -17,6 +17,7 @@ depends: [
   "ohex" {with-test}
   "mirage-crypto-rng" {with-test & >= "1.0"}
   "mlkem" {with-test & >= "0.2.1"}
+  "mldsa" {with-test & >= "0.2.1"}
   "odoc" {with-doc}
 ]
 build: [

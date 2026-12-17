@@ -1,7 +1,7 @@
 #!/bin/sh
-# Copy libjade's ML-KEM assembly, headers and licences, unmodified, from one
-# upstream commit into src/libjade/vendor/, and record their provenance in
-# src/libjade/VENDOR.md.
+# Copy libjade's ML-KEM and ML-DSA assembly, headers and licences, unmodified,
+# from one upstream commit into src/libjade/vendor/, and record their
+# provenance in src/libjade/VENDOR.md.
 #
 # Usage: scripts/vendor-libjade.sh <commit>
 #

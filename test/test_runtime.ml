@@ -1,15 +1,16 @@
-(* libjade's ML-KEM under the OCaml 5 runtime: inside an effect handler,
-   where OCaml code runs on a small fiber stack while libjade needs up to
-   25 KB of C stack, and from several domains at once. Results must equal
-   those of plain sequential calls. *)
+(* libjade under the OCaml 5 runtime: inside an effect handler, where OCaml
+   code runs on a small fiber stack while libjade needs up to 25 KB of C stack
+   for ML-KEM-1024 and 170 KB for signing with ML-DSA-87, and from several
+   domains at once. Results must equal those of plain sequential calls. *)
 
 module K = Pqc_libjade.Mlkem1024
+module D = Pqc_libjade.Mldsa87
 
 let seed i = String.init 64 (fun j -> Char.chr (((i * 7) + j) land 0xff))
 let coins i = String.init 32 (fun j -> Char.chr (((i * 13) + j) land 0xff))
 let fixed s _ = s
 
-let run i =
+let run_kem i =
   let dk = Result.get_ok (K.decapsulation_key_of_seed (seed i)) in
   let ek = K.encapsulation_key_of_decapsulation_key dk in
   let c, k = K.encapsulate ~random:(fixed (coins i)) ek in
@@ -18,6 +19,15 @@ let run i =
     K.ciphertext_to_octets c,
     K.shared_secret_to_octets k,
     K.shared_secret_to_octets k' )
+
+let run_dsa i =
+  let sk = Result.get_ok (D.private_key_of_seed (String.sub (seed i) 0 32)) in
+  let pk = D.public_key_of_private_key sk in
+  let message = seed (i + 1) in
+  let s = Result.get_ok (D.sign ~random:(fixed (coins i)) sk ~message) in
+  (D.public_key_to_octets pk, D.signature_to_octets s, D.verify pk ~message s)
+
+let run i = (run_kem i, run_dsa i)
 
 let n = 64
 let expected = Array.init n run

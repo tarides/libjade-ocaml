@@ -24,13 +24,13 @@
 external secret : bytes -> int -> int -> unit = "libjade_ct_secret" [@@noalloc]
 external public : string -> unit = "libjade_ct_public" [@@noalloc]
 
-module type DERAND = Libjade.Ml_kem.DERAND
+module type DERAND = Libjade.Ml_kem.Fips.INTERNAL
 
 let sets : (int * (module DERAND)) list =
   [
-    (512, (module Libjade_for_testing.Mlkem512));
-    (768, (module Libjade_for_testing.Mlkem768));
-    (1024, (module Libjade_for_testing.Mlkem1024));
+    (512, (module Libjade_for_testing.Fips.Mlkem512));
+    (768, (module Libjade_for_testing.Fips.Mlkem768));
+    (1024, (module Libjade_for_testing.Fips.Mlkem1024));
   ]
 
 let bytes_of n c = String.make n c
@@ -47,18 +47,18 @@ let check name expected actual =
   if expected <> actual then failwith (name ^ ": result differs")
 
 let run k (module D : DERAND) =
-  let { D.encapsulation_key = ek; expanded_decapsulation_key = dk } =
-    get (D.keygen ~d:(bytes_of 32 'd') ~z:(bytes_of 32 'z'))
+  let { D.encapsulation_key = ek; decapsulation_key = dk } =
+    get (D.keygen_internal ~d:(bytes_of 32 'd') ~z:(bytes_of 32 'z'))
   in
   let m = bytes_of 32 'm' in
   let { D.shared_secret_key = ss; ciphertext = c } =
-    get (D.encapsulate ~encapsulation_key:ek ~randomness:m)
+    get (D.encaps_internal ~encapsulation_key:ek ~m)
   in
   (* Encapsulation: m is secret. *)
   let { D.shared_secret_key = ss'; ciphertext = c' } =
     get
-      (D.encapsulate ~encapsulation_key:ek
-         ~randomness:(with_secrets m [ (0, 32) ]))
+      (D.encaps_internal ~encapsulation_key:ek
+         ~m:(with_secrets m [ (0, 32) ]))
   in
   check "ciphertext" c c';
   check "shared secret key" ss ss';
@@ -68,22 +68,22 @@ let run k (module D : DERAND) =
     with_secrets dk [ (0, 384 * k); (String.length dk - 32, 32) ]
   in
   check "decapsulation" ss
-    (get (D.decapsulate ~expanded_decapsulation_key:secret_dk ~ciphertext:c));
+    (get (D.decaps_internal ~decapsulation_key:secret_dk ~ciphertext:c));
   (* Implicit rejection: a ciphertext not made for this key. *)
   let bad = Bytes.of_string c in
   Bytes.set bad 0 (Char.chr (Char.code c.[0] lxor 1));
   let bad = Bytes.unsafe_to_string bad in
   let rejected =
-    get (D.decapsulate ~expanded_decapsulation_key:dk ~ciphertext:bad)
+    get (D.decaps_internal ~decapsulation_key:dk ~ciphertext:bad)
   in
   check "implicit rejection" rejected
-    (get (D.decapsulate ~expanded_decapsulation_key:secret_dk ~ciphertext:bad))
+    (get (D.decaps_internal ~decapsulation_key:secret_dk ~ciphertext:bad))
 
-module type DSA = Libjade.Ml_dsa.DERAND
+module type DSA = Libjade.Ml_dsa.Fips.INTERNAL
 
 (* libjade's sign itself, unchecked, as Raw_dsa<n>.sign declares it inside
-   libjade, where it is private: the branch on its result must
-   be in this file (see run_dsa). Its arguments come from D.keygen and are
+   libjade, where it is private: the branch on its result must be in this
+   file (see run_dsa). Its arguments come from D.keygen_internal and are
    well-formed. *)
 external sign44 : bytes -> string -> string -> string -> string -> int
   = "libjade_mldsa44_sign"
@@ -101,12 +101,11 @@ external sign87 : bytes -> string -> string -> string -> string -> int
    polynomials of [poly] bytes) and rnd are secret. rho and tr are public, and
    t0 is declassified by libjade (see its header). *)
 let run_dsa ~poly ~polys ~raw_sign (module D : DSA) =
-  let { D.expanded_private_key = sk; _ } =
-    get (D.keygen ~xi:(bytes_of 32 'x'))
+  let { D.private_key = sk; _ } = get (D.keygen_internal ~xi:(bytes_of 32 'x'))
   in
   let rnd = bytes_of 32 'r' and message = "message" and context = "context" in
   let s =
-    get (D.sign ~expanded_private_key:sk ~context ~message ~randomness:rnd)
+    get (D.sign ~private_key:sk ~message ~context ~rnd)
   in
   let sk' = with_secrets sk [ (32, 32); (128, poly * polys) ] in
   let rnd' = with_secrets rnd [ (0, 32) ] in
@@ -122,17 +121,17 @@ let () =
   (match Sys.argv with
   | [| _; "mldsa44" |] ->
       run_dsa ~poly:96 ~polys:8 ~raw_sign:sign44
-        (module Libjade_for_testing.Mldsa44);
+        (module Libjade_for_testing.Fips.Mldsa44);
       print_endline "ML-DSA-44: signing ran";
       exit 0
   | [| _; "mldsa65" |] ->
       run_dsa ~poly:128 ~polys:11 ~raw_sign:sign65
-        (module Libjade_for_testing.Mldsa65);
+        (module Libjade_for_testing.Fips.Mldsa65);
       print_endline "ML-DSA-65: signing ran";
       exit 0
   | [| _; "mldsa87" |] ->
       run_dsa ~poly:96 ~polys:15 ~raw_sign:sign87
-        (module Libjade_for_testing.Mldsa87);
+        (module Libjade_for_testing.Fips.Mldsa87);
       print_endline "ML-DSA-87: signing ran";
       exit 0
   | _ -> ());

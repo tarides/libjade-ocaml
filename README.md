@@ -15,13 +15,11 @@ compiler's Rocq proof only in part), and checked by `jasmin-ct` to be constant
 time up to the declassifications libjade lists. The assembly is vendored
 unmodified from a pinned commit (`src/libjade/VENDOR.md`).
 
-The same code is offered in three shapes: modules that follow the opam
-packages [`mlkem` and `mldsa`](https://github.com/thevilledev/ocaml-pq) with
-FIPS's names, and two views that follow a standard to the letter, FIPS 203
-and FIPS 204 on one side, the C interface native implementations share on
-the other. [The API and the standards](#the-api-and-the-standards) explains
-the shapes, what the standards require, and where this package stands on
-each requirement.
+The API is two views of the same code, each following a standard to the
+letter: FIPS 203 and FIPS 204 on one side, the C interface native
+implementations share on the other. [The API and the
+standards](#the-api-and-the-standards) explains the views, what the
+standards require, and where this package stands on each requirement.
 
 The design and the plan are in the document "Verified post-quantum bindings
 for OCaml". [`REGISTER.md`](REGISTER.md) lists what the binding trusts and the
@@ -40,30 +38,6 @@ register. Nothing in this repository is proved yet. Still to come:
 ## Use
 
 ```ocaml
-let () =
-  Mirage_crypto_rng_unix.use_default ();
-  (* random n must return n cryptographically secure random bytes *)
-  let random n = Mirage_crypto_rng.generate n in
-  let module K = Libjade.Mlkem768 in
-  assert (K.available ());
-  let ek, dk = K.generate ~random () in
-  let k, c = K.encapsulate ~random ek in
-  assert (
-    K.shared_secret_key_to_octets k
-    = K.shared_secret_key_to_octets (K.decapsulate dk c));
-  let module S = Libjade.Mldsa65 in
-  let pk, sk = S.generate ~random () in
-  let message = "hello" and context = "example" in
-  match S.sign ~context ~random sk ~message with
-  | Ok signature -> assert (S.verify ~context pk ~message signature)
-  | Error e -> failwith (Format.asprintf "%a" S.pp_error e)
-```
-
-(`test/readme_example.ml` is this example, compiled and run by `dune runtest`.)
-
-The same through the FIPS view, applied once to a random generator:
-
-```ocaml
 module Rng = struct
   let generate n =
     match Mirage_crypto_rng.generate n with
@@ -75,31 +49,51 @@ module Fips = Libjade.Fips (Rng)
 
 let () =
   Mirage_crypto_rng_unix.use_default ();
-  match Fips.Mlkem768.keygen () with
-  | Ok (ek, dk) -> ignore (ek, dk)
-  | Error e -> Format.eprintf "%a@." Fips.Mlkem768.pp_error e
+  let module K = Fips.Mlkem768 in
+  assert (K.available ());
+  let ek, dk = Result.get_ok (K.keygen ()) in
+  let k, c = Result.get_ok (K.encaps ek) in
+  assert (
+    K.shared_secret_key_to_octets k
+    = K.shared_secret_key_to_octets (K.decaps dk c));
+  let module S = Fips.Mldsa65 in
+  let pk, sk = Result.get_ok (S.keygen ()) in
+  let message = "hello" and context = "example" in
+  match S.sign ~context sk ~message with
+  | Ok signature -> assert (S.verify ~context pk ~message signature)
+  | Error e -> failwith (Format.asprintf "%a" S.pp_error e)
 ```
+
+(`test/readme_example.ml` is this example, compiled and run by `dune runtest`.)
+The FIPS view is applied once to the random generator it draws from; the
+native view, `Libjade.Native (Rng)`, is used the same way, with `keypair`,
+`enc`, `dec`, `signature` and `verify`.
 
 ## The API and the standards
 
-### Three shapes, one code
+### Two views, one core
 
-| | Main modules | `Libjade.Fips (R)` | `Libjade.Native (R)` |
-| --- | --- | --- | --- |
-| Follows | `mlkem`/`mldsa`, with FIPS's data names and orders | FIPS 203 and FIPS 204 | the C interface of NIST's `api.h` |
-| ML-KEM | `generate`, `encapsulate`, `decapsulate` | `keygen`, `encaps`, `decaps` | `keypair`, `enc`, `dec` |
-| ML-DSA | `generate`, `sign`, `sign_deterministic`, `verify` | `keygen`, `sign`, `sign_deterministic`, `verify` | `keypair`, `signature`, `verify` |
-| Randomness | `~random` on every call | the generator `R`, applied once | the generator `R`, applied once |
-| Generator failure | exception | `Error Rng_failure` | `Error Rng_failure` |
+| | `Libjade.Fips (R)` | `Libjade.Native (R)` |
+| --- | --- | --- |
+| Follows | FIPS 203 and FIPS 204 | the C interface of NIST's `api.h` |
+| ML-KEM | `keygen`, `encaps`, `decaps` | `keypair`, `enc`, `dec` |
+| ML-DSA | `keygen`, `sign`, `sign_deterministic`, `verify` | `keypair`, `signature`, `verify` |
+| Randomness | drawn from the generator `R`, applied once | drawn from the generator `R`, applied once |
+| Generator failure | `Error Rng_failure` | `Error Rng_failure` |
 
-All three show the same keys: a key made through one serves in the others
-(`test/test_views.ml`). The deterministic entry points, which take their
-randomness as bytes, are in `Libjade_for_testing`, for known-answer tests only,
-in the same three shapes: `DERAND` (`keygen ~d ~z`, `encapsulate`,
-`decapsulate`; `keygen ~xi`, `sign`, `verify`), `Fips` (`keygen_internal`,
-`encaps_internal`, `decaps_internal`; `keygen_internal ~xi`, `sign ~rnd`) and
-`Native` (`keypair_derand ~coins`, `enc_derand ~coins`, `dec`;
-`keypair_internal ~seed`, `signature ~rnd`).
+Both views show the same keys (`Libjade.Types`): a key made through one
+serves in the other, and in any other application of either
+(`test/test_views.ml`). Underneath is one private core per scheme, named and
+shaped as libjade's C API (`keypair_derand`, `enc_derand`, `dec`, `check_pk`,
+`check_sk`; `keygen`, `sign`, `verify`), which takes its randomness as bytes
+and holds every check made before a call into libjade; the views rename,
+reorder, and draw the randomness.
+
+The deterministic entry points, which take their randomness as bytes, are in
+`Libjade_for_testing`, for known-answer tests only, under each view's names:
+`Fips` (`keygen_internal ~d ~z`, `encaps_internal ~m`, `decaps_internal`;
+`keygen_internal ~xi`, `sign ~rnd`) and `Native` (`keypair_derand ~coins`,
+`enc_derand ~coins`, `dec`; `keypair_internal ~seed`, `signature ~rnd`).
 
 ### Which standards
 
@@ -111,18 +105,19 @@ among them), is the standard de facto in native code. The names of ocaml-pq's
 `mlkem` and `mldsa`, the first OCaml interface, are neither; nor are
 libjade's own, which mix both:
 
-| | FIPS 203 / 204 | `api.h` | libjade's C | `mlkem` / `mldsa` | Main modules |
-| --- | --- | --- | --- | --- | --- |
-| ML-KEM keys | encapsulation key, decapsulation key | public key, secret key | `public_key`, `secret_key` | `encapsulation_key`, `decapsulation_key` | `encapsulation_key`, `decapsulation_key` |
-| ML-KEM shared key | shared secret key | shared secret | `shared_secret` | `shared_secret` | `shared_secret_key` |
-| ML-KEM key generation | `(ek, dk)` | `(pk, sk)` | `(pk, sk)` | `(dk, ek)` | `(ek, dk)` |
-| ML-KEM encapsulation | `(K, c)` | `(ct, ss)` | `(ct, ss)` | `(c, K)` | `(K, c)` |
-| ML-DSA keys | public key, private key | public key, secret key | `verification_key`, `signing_key` | `verification_key`, `signing_key` | `public_key`, `private_key` |
-| ML-DSA key generation | `(pk, sk)` | `(pk, sk)` | `(vk, sk)` | `(sk, vk)` | `(pk, sk)` |
-| Randomness | drawn by the module | `randombytes`, linked once | passed as bytes | `~random` on every call | `~random` on every call |
+| | FIPS 203 / 204 | `api.h` | libjade's C | `mlkem` / `mldsa` |
+| --- | --- | --- | --- | --- |
+| ML-KEM keys | encapsulation key, decapsulation key | public key, secret key | `public_key`, `secret_key` | `encapsulation_key`, `decapsulation_key` |
+| ML-KEM shared key | shared secret key | shared secret | `shared_secret` | `shared_secret` |
+| ML-KEM key generation | `(ek, dk)` | `(pk, sk)` | `(pk, sk)` | `(dk, ek)` |
+| ML-KEM encapsulation | `(K, c)` | `(ct, ss)` | `(ct, ss)` | `(c, K)` |
+| ML-DSA keys | public key, private key | public key, secret key | `verification_key`, `signing_key` | `verification_key`, `signing_key` |
+| ML-DSA key generation | `(pk, sk)` | `(pk, sk)` | `(vk, sk)` | `(sk, vk)` |
+| Randomness | drawn by the module | `randombytes`, linked once | passed as bytes | `~random` on every call |
 
-The main modules keep `mlkem` and `mldsa`'s shape, so that existing code
-needs little change; the two views follow a standard exactly.
+So the public API is the two standards, one view each, and nothing else. The
+private core follows libjade's C names, the closest to the code it calls; it
+is not exposed.
 
 ### Names, operation names and orders
 
@@ -186,21 +181,21 @@ ciphertext gets the implicit-rejection key), and verification otherwise
 returns a Boolean. Input checking
 (FIPS 203, Sections 7.2 and 7.3) happens before the algorithms run. `api.h`
 returns a nonzero integer; libjade returns −1, and mldsa-native has nine
-distinct codes. Neither standard forbids detail, so all three shapes share
-one error type per scheme: `Invalid_length`, `Invalid_encoding` (a failed
+distinct codes. Neither standard forbids detail, so both views share one
+error type per scheme: `Invalid_length`, `Invalid_encoding` (a failed
 FIPS 203 input check), `Context_too_long`, `Signing_failed` (libjade's bound on
-the signing loop) and `Rng_failure`, which only the views return.
+the signing loop) and `Rng_failure`.
 
 ### FIPS 203 and FIPS 204, requirement by requirement
 
 | Requirement | Where | This package |
 | --- | --- | --- |
-| Names, algorithm names, inputs and outputs | the algorithms | the FIPS view follows them; the main modules keep FIPS's data names and orders with `mlkem`'s verbs |
+| Names, algorithm names, inputs and outputs | the algorithms | met: the FIPS view follows them |
 | Input checking before Encaps and Decaps | FIPS 203, Section 3.3, 7.2, 7.3 | met by the types: an encapsulation key comes only from key generation or from `encapsulation_key_of_octets`, which runs the modulus check; a decapsulation key only from its seed, so its hash check cannot fail; a ciphertext only from `ciphertext_of_octets`, which checks its length |
 | Signature and public key lengths | FIPS 204, Section 3.6.2 | met: `signature_of_octets` and `public_key_of_octets` check them |
-| Randomness generated by the module | FIPS 203, Section 3.3; FIPS 204, Section 6 | met by the views (the generator is applied once); the main modules take it on every call |
+| Randomness generated by the module | FIPS 203, Section 3.3; FIPS 204, Section 6 | met: each view is applied once to the generator it draws from; only `Libjade_for_testing` takes randomness as bytes |
 | An approved RBG of the required strength | FIPS 203, Section 3.3; FIPS 204, Section 3.6.1 | the application's choice; not checked |
-| An error indication when random bit generation fails | Algorithms 19 and 20; FIPS 204, Algorithms 1 and 2 | the views return `Error Rng_failure`; the main modules raise |
+| An error indication when random bit generation fails | Algorithms 19 and 20; FIPS 204, Algorithms 1 and 2 | met: `Error Rng_failure` |
 | Internal functions for testing only | FIPS 203, Sections 3.3 and 6; FIPS 204, Section 6 | met: they are in `Libjade_for_testing` |
 | K-PKE not used on its own | FIPS 203, Section 5 | met: not exposed |
 | Context of at most 255 bytes | FIPS 204, Algorithms 2 and 3 | met for signing (`Error (Context_too_long n)`); **not quite for verification**, which returns `false` where FIPS 204's Algorithm 3 returns ⊥, so a caller cannot tell a bad context from a bad signature |
@@ -227,18 +222,35 @@ compares their speed). The views are this package's proposal for a common
 ground: each library keeps its interface and adds the two views; code written
 against a view then runs on any of them. Nothing is removed for it.
 
-For code written against `mlkem`'s interface, such as `hpke`'s ML-KEM
-functor, which uses `shared_secret` and `encapsulate`, a functor renames the
-shared secret key and swaps the result of `encapsulate` (`test/test_api.ml`
-applies it to `hpke`'s module type). `generate` keeps FIPS 203's order, and
-`error` is a distinct type with one more constructor, `Rng_failure`:
+Code written against `mlkem`'s interface, such as `hpke`'s ML-KEM functor,
+wants `mlkem`'s names, its `(c, K)` order and a `~random` on every call. An
+adapter over the FIPS view gives them; for each encapsulation it applies the
+view to a generator made from that call's `random`, which needs no shared
+state, and the keys pass from one application to another because the views'
+types do not depend on the generator (`test/test_api.ml` applies `hpke`'s
+module type to it):
 
 ```ocaml
-module Mlkem_names (K : Libjade.Ml_kem.S) = struct
-  include K
-  type shared_secret = K.shared_secret_key
-  let shared_secret_to_octets = K.shared_secret_key_to_octets
-  let encapsulate ~random ek = let k, c = K.encapsulate ~random ek in (c, k)
+module Mlkem768_for_hpke = struct
+  module F = Libjade.Fips (struct
+    let generate _ = None
+  end)
+
+  include F.Mlkem768
+
+  type shared_secret = shared_secret_key
+
+  let shared_secret_to_octets = shared_secret_key_to_octets
+
+  let encapsulate ~random ek =
+    let module G = Libjade.Fips (struct
+      let generate n = Some (random n)
+    end) in
+    match G.Mlkem768.encaps ek with
+    | Ok (k, c) -> (c, k)
+    | Error e -> invalid_arg (Format.asprintf "%a" pp_error e)
+
+  let decapsulate = decaps
 end
 ```
 

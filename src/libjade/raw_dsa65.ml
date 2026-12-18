@@ -7,8 +7,8 @@ let name = "mldsa65"
 let eta = 4
 let k = 6
 let l = 5
-let public_key_size = 1952
-let private_key_size = 4032
+let verification_key_size = 1952
+let signing_key_size = 4032
 let signature_size = 3309
 
 external keygen : bytes -> bytes -> string -> int

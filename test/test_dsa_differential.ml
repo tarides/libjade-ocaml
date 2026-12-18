@@ -1,4 +1,4 @@
-(* libjade against ocaml-pq's mldsa, an independent pure-OCaml
+(* libjade's FIPS view against ocaml-pq's mldsa, an independent pure-OCaml
    implementation: on the same seeds, randomness, messages and contexts, both
    must produce byte-identical keys and signatures, accept each other's
    signatures, give the same verdict on altered signatures and messages, and
@@ -6,7 +6,15 @@
    verification_key where libjade uses the private_key and public_key of
    FIPS 204. *)
 
-module type S = Libjade.Ml_dsa.S
+module type S = Libjade.Ml_dsa.Fips.S
+
+(* The view draws from this generator: each comparison sets the bytes it
+   gives, the same ones mlkem and mldsa get through their [random]. *)
+let next = ref ""
+
+module Fips = Libjade.Fips (struct
+  let generate _ = Some !next
+end)
 
 (* The part of mldsa's interface used here. *)
 module type OTHER = sig
@@ -80,7 +88,8 @@ module Compare (A : S) (B : OTHER) = struct
         (B.signing_key_to_octets skb);
       let hedged_a =
         A.signature_to_octets
-          (get (A.sign ~context ~random:(fun _ -> rnd) ska ~message))
+          (next := rnd;
+           get (A.sign ~context ska ~message))
       in
       let hedged_b =
         B.signature_to_octets
@@ -138,9 +147,9 @@ module Compare (A : S) (B : OTHER) = struct
       (verdict_b (B.verification_key_of_signing_key skb) ~context ~message s)
 end
 
-module C44 = Compare (Libjade.Mldsa44) (Mldsa.Mldsa44)
-module C65 = Compare (Libjade.Mldsa65) (Mldsa.Mldsa65)
-module C87 = Compare (Libjade.Mldsa87) (Mldsa.Mldsa87)
+module C44 = Compare (Fips.Mldsa44) (Mldsa.Mldsa44)
+module C65 = Compare (Fips.Mldsa65) (Mldsa.Mldsa65)
+module C87 = Compare (Fips.Mldsa87) (Mldsa.Mldsa87)
 
 let () =
   Alcotest.run "libjade vs mldsa"

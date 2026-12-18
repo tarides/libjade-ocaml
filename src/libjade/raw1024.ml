@@ -3,15 +3,15 @@
    these numbers and names. *)
 
 let name = "mlkem1024"
-let encapsulation_key_size = 1568
-let expanded_decapsulation_key_size = 3168
+let public_key_size = 1568
+let secret_key_size = 3168
 let ciphertext_size = 1568
 
-external keypair : bytes -> bytes -> string -> int
+external keypair_derand : bytes -> bytes -> string -> int
   = "libjade_mlkem1024_keypair"
 [@@noalloc]
 
-external enc : bytes -> bytes -> string -> string -> int
+external enc_derand : bytes -> bytes -> string -> string -> int
   = "libjade_mlkem1024_enc"
 [@@noalloc]
 

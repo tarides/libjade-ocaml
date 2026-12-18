@@ -1,30 +1,45 @@
 (* libjade under the OCaml 5 runtime: inside an effect handler, where OCaml
    code runs on a small fiber stack while libjade needs up to 25 KB of C stack
    for ML-KEM-1024 and 170 KB for signing with ML-DSA-87, and from several
-   domains at once. Results must equal those of plain sequential calls. *)
+   domains at once. Results must equal those of plain sequential calls.
 
-module K = Libjade.Mlkem1024
-module D = Libjade.Mldsa87
+   Each run applies the FIPS view to a generator of its own, which gives that
+   run's bytes: no state is shared between domains, and the keys, whose types
+   do not depend on the generator, pass from one application to another. *)
 
 let seed i = String.init 64 (fun j -> Char.chr (((i * 7) + j) land 0xff))
 let coins i = String.init 32 (fun j -> Char.chr (((i * 13) + j) land 0xff))
-let fixed s _ = s
+
+module View (C : sig
+  val coins : string
+end) =
+Libjade.Fips (struct
+  let generate _ = Some C.coins
+end)
 
 let run_kem i =
+  let module V = View (struct
+    let coins = coins i
+  end) in
+  let module K = V.Mlkem1024 in
   let dk = Result.get_ok (K.decapsulation_key_of_seed (seed i)) in
   let ek = K.encapsulation_key_of_decapsulation_key dk in
-  let k, c = K.encapsulate ~random:(fixed (coins i)) ek in
-  let k' = K.decapsulate dk c in
+  let k, c = Result.get_ok (K.encaps ek) in
+  let k' = K.decaps dk c in
   ( K.encapsulation_key_to_octets ek,
     K.ciphertext_to_octets c,
     K.shared_secret_key_to_octets k,
     K.shared_secret_key_to_octets k' )
 
 let run_dsa i =
+  let module V = View (struct
+    let coins = coins i
+  end) in
+  let module D = V.Mldsa87 in
   let sk = Result.get_ok (D.private_key_of_seed (String.sub (seed i) 0 32)) in
   let pk = D.public_key_of_private_key sk in
   let message = seed (i + 1) in
-  let s = Result.get_ok (D.sign ~random:(fixed (coins i)) sk ~message) in
+  let s = Result.get_ok (D.sign sk ~message) in
   (D.public_key_to_octets pk, D.signature_to_octets s, D.verify pk ~message s)
 
 let run i = (run_kem i, run_dsa i)

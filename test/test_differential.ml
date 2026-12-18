@@ -1,9 +1,17 @@
-(* libjade against ocaml-pq's mlkem, an independent pure-OCaml
+(* libjade's FIPS view against ocaml-pq's mlkem, an independent pure-OCaml
    implementation: on the same seeds, messages and ciphertexts, both must
    produce byte-identical keys, ciphertexts and shared secrets, including on
    implicit rejection, and accept or reject the same encapsulation keys. *)
 
-module type S = Libjade.Ml_kem.S
+module type S = Libjade.Ml_kem.Fips.S
+
+(* The view draws from this generator: each comparison sets the bytes it
+   gives, the same ones mlkem and mldsa get through their [random]. *)
+let next = ref ""
+
+module Fips = Libjade.Fips (struct
+  let generate _ = Some !next
+end)
 
 (* The part of mlkem's interface used here. *)
 module type OTHER = sig
@@ -56,7 +64,8 @@ module Compare (A : S) (B : OTHER) = struct
       let ek = A.encapsulation_key_to_octets eka in
       Alcotest.check bytes "encapsulation key" ek
         (B.encapsulation_key_to_octets ekb);
-      let ka, ca = A.encapsulate ~random:(fun _ -> m) eka in
+      next := m;
+      let ka, ca = get (A.encaps eka) in
       let cb, kb = B.encapsulate ~random:(fun _ -> m) ekb in
       let c = A.ciphertext_to_octets ca in
       Alcotest.check bytes "ciphertext" c (B.ciphertext_to_octets cb);
@@ -66,7 +75,9 @@ module Compare (A : S) (B : OTHER) = struct
       (* Implicit rejection: a ciphertext with one bit flipped. *)
       let c' = flip c (Char.code m.[0] * String.length c / 256) in
       Alcotest.check bytes "implicit rejection"
-        A.(shared_secret_key_to_octets (decapsulate dka (get (ciphertext_of_octets c'))))
+        A.(
+          shared_secret_key_to_octets
+            (decaps dka (get (ciphertext_of_octets c'))))
         B.(shared_secret_to_octets (decapsulate dkb (get (ciphertext_of_octets c'))));
       (* The modulus check: a valid key with one byte changed, and random
          bytes, are accepted or rejected alike. *)
@@ -85,9 +96,9 @@ module Compare (A : S) (B : OTHER) = struct
     done
 end
 
-module C512 = Compare (Libjade.Mlkem512) (Mlkem.Mlkem512)
-module C768 = Compare (Libjade.Mlkem768) (Mlkem.Mlkem768)
-module C1024 = Compare (Libjade.Mlkem1024) (Mlkem.Mlkem1024)
+module C512 = Compare (Fips.Mlkem512) (Mlkem.Mlkem512)
+module C768 = Compare (Fips.Mlkem768) (Mlkem.Mlkem768)
+module C1024 = Compare (Fips.Mlkem1024) (Mlkem.Mlkem1024)
 
 let () =
   Alcotest.run "libjade vs mlkem"

@@ -1,93 +1,111 @@
-(* The public interface (Ml_dsa.S) over one libjade parameter set. *)
+(* The core of one ML-DSA parameter set, named and shaped as libjade's C
+   functions (keygen, sign, verify, with their verification key, signing key,
+   signature, context and randomness), over the externals of Raw_dsa. The
+   views (Views) show it under FIPS 204's names and under api.h's, and draw
+   its randomness from their random generator.
 
-module Make (R : Raw_dsa.S) : Ml_dsa.S = struct
+   The stub discipline holds here, and only here: every length, and the
+   context's, is checked before a call, inputs are immutable strings and
+   outputs bytes allocated for the call, and Cpu.guard runs before libjade
+   does. *)
+
+let ( let* ) = Result.bind
+
+module Make (R : Raw_dsa.S) = struct
   let backend = "libjade " ^ R.name ^ " amd64 avx2 sct"
   let available () = Cpu.ok
   let guard () = Cpu.guard backend
+  let verification_key_size = R.verification_key_size
+  let signing_key_size = R.signing_key_size
+  let signature_size = R.signature_size
+  let randomness_size = Raw_dsa.randomness_size
 
-  type nonrec error = Ml_dsa.error =
-    | Invalid_length of { what : string; expected : int; actual : int }
-    | Invalid_encoding of string
-    | Context_too_long of int
-    | Signing_failed
-    | Rng_failure
+  let keygen_raw randomness =
+    guard ();
+    let vk = Bytes.create verification_key_size in
+    let sk = Bytes.create signing_key_size in
+    (* libjade's keygen returns nothing; its stub returns 0. *)
+    ignore (R.keygen vk sk randomness : int);
+    (Bytes.unsafe_to_string vk, Bytes.unsafe_to_string sk)
 
-  let pp_error = Ml_dsa.pp_error
+  (* The signing key's s1 and s2 are in range (keys from keygen always are)
+     and the context has been checked, so libjade's -1 can only mean that the
+     signing loop reached its bound. *)
+  let sign_raw signing_key ~context ~message ~randomness =
+    guard ();
+    let s = Bytes.create signature_size in
+    if R.sign s signing_key context message randomness = 0 then
+      Ok (Bytes.unsafe_to_string s)
+    else Error Ml_dsa.Signing_failed
 
-  (* The seed, and what libjade's keygen derives from it: the expanded
-     private key that sign takes, and the public key. *)
-  type private_key = { seed : string; sk : string; pk : string }
-  type public_key = string
+  let verify_raw verification_key ~context ~message signature =
+    String.length context <= Raw_dsa.max_context_size
+    && (guard ();
+        R.verify verification_key context message signature = 0)
+
+  (* On encodings, with the checks libjade needs: what Libjade_for_testing
+     shows. *)
+  module Encoded = struct
+    let keygen ~randomness =
+      let* () = Raw_dsa.check_length "randomness" randomness_size randomness in
+      Ok (keygen_raw randomness)
+
+    let sign ~signing_key ~context ~message ~randomness =
+      let* () =
+        Raw_dsa.check_length "signing key" signing_key_size signing_key
+      in
+      let* () = Raw_dsa.check_length "randomness" randomness_size randomness in
+      let* () = Raw_dsa.check_context context in
+      let* () = Raw_dsa.check_signing_key (module R) signing_key in
+      sign_raw signing_key ~context ~message ~randomness
+
+    let verify ~verification_key ~context ~message ~signature =
+      String.length verification_key = verification_key_size
+      && String.length signature = signature_size
+      && verify_raw verification_key ~context ~message signature
+  end
+
+  (* Typed keys, for the views. A signing key comes only from its seed (the
+     randomness of keygen, xi in FIPS 204), and keeps it and its
+     verification key. *)
+  type verification_key = string
+
+  type signing_key = {
+    seed : string;
+    signing_key : string;
+    verification_key : string;
+  }
+
   type signature = string
 
-  let seed_size = Raw_dsa.seed_size
-  let private_key_size = R.private_key_size
-  let public_key_size = R.public_key_size
-  let signature_size = R.signature_size
-  let ( let* ) = Result.bind
+  let keygen ~randomness =
+    let* verification_key, signing_key = Encoded.keygen ~randomness in
+    Ok (verification_key, { seed = randomness; signing_key; verification_key })
 
-  let draw ~random n =
-    let s = random n in
-    if String.length s <> n then
-      invalid_arg
-        (Printf.sprintf "%s: random %d returned %d bytes" backend n
-           (String.length s));
-    s
+  let sign key ~context ~message ~randomness =
+    let* () = Raw_dsa.check_length "randomness" randomness_size randomness in
+    let* () = Raw_dsa.check_context context in
+    sign_raw key.signing_key ~context ~message ~randomness
 
-  let expand seed =
-    guard ();
-    let pk = Bytes.create public_key_size in
-    let sk = Bytes.create private_key_size in
-    (* libjade's keygen returns nothing; its stub returns 0. *)
-    ignore (R.keygen pk sk seed : int);
-    { seed; sk = Bytes.unsafe_to_string sk; pk = Bytes.unsafe_to_string pk }
+  let verify verification_key ~context ~message signature =
+    verify_raw verification_key ~context ~message signature
 
-  let generate ~random () =
-    let key = expand (draw ~random seed_size) in
-    (key.pk, key)
+  let signing_key_of_seed seed = Result.map snd (keygen ~randomness:seed)
+  let signing_key_to_seed key = key.seed
+  let signing_key_to_octets key = key.signing_key
+  let verification_key_of_signing_key key = key.verification_key
 
-  let private_key_of_seed seed =
-    let* () = Raw_dsa.check_length "private key seed" seed_size seed in
-    Ok (expand seed)
-
-  let private_key_to_seed key = key.seed
-  let private_key_to_octets key = key.sk
-  let public_key_of_private_key key = key.pk
-
-  let public_key_of_octets s =
-    let* () = Raw_dsa.check_length "public key" public_key_size s in
+  let verification_key_of_octets s =
+    let* () =
+      Raw_dsa.check_length "verification key" verification_key_size s
+    in
     Ok s
 
-  let public_key_to_octets pk = pk
+  let verification_key_to_octets vk = vk
 
   let signature_of_octets s =
     let* () = Raw_dsa.check_length "signature" signature_size s in
     Ok s
 
   let signature_to_octets s = s
-
-  (* key.sk comes from keygen, so its s1 and s2 are in range; the context
-     has been checked, so libjade's -1 can only mean that the signing loop
-     reached its bound. *)
-  let sign_with ~context key ~message rnd =
-    guard ();
-    let s = Bytes.create signature_size in
-    if R.sign s key.sk context message rnd = 0 then
-      Ok (Bytes.unsafe_to_string s)
-    else Error Signing_failed
-
-  let sign ?(context = "") ~random key ~message =
-    let* () = Raw_dsa.check_context context in
-    sign_with ~context key ~message (draw ~random Raw_dsa.randomness_size)
-
-  let zeros = String.make Raw_dsa.randomness_size '\000'
-
-  let sign_deterministic ?(context = "") key ~message =
-    let* () = Raw_dsa.check_context context in
-    sign_with ~context key ~message zeros
-
-  let verify ?(context = "") pk ~message signature =
-    String.length context <= Raw_dsa.max_context_size
-    && (guard ();
-        R.verify pk context message signature = 0)
 end

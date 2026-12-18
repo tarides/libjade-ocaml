@@ -1,9 +1,9 @@
-(* The behaviour of the public interface beyond the known answers: round
-   trips, input checks, misbehaving random functions, implicit rejection, and
-   conformance, through the adapter of README.md, to the ML-KEM interface
-   that hpke consumes. *)
+(* The behaviour of the FIPS view of ML-KEM beyond the known answers: round
+   trips, input checks, failing and misbehaving generators, implicit
+   rejection, and conformance, through the adapter of README.md, to the
+   ML-KEM interface that hpke consumes. *)
 
-module type S = Libjade.Ml_kem.S
+module type S = Libjade.Ml_kem.Fips.S
 
 (* hpke's MLKEM module type, copied from ocaml-hpke (lib/hpke.ml, ISC licence,
    (c) its contributors), so that drifting from it fails to compile. *)
@@ -38,37 +38,62 @@ module type HPKE_MLKEM = sig
 end
 
 (* The adapter of README.md: mlkem's names and output order, which hpke
-   expects, from FIPS 203's. *)
-module Mlkem_names (K : Libjade.Ml_kem.S) = struct
-  include K
-  type shared_secret = K.shared_secret_key
-  let shared_secret_to_octets = K.shared_secret_key_to_octets
-  let encapsulate ~random ek = let k, c = K.encapsulate ~random ek in (c, k)
+   expects, and the randomness of each call, which hpke passes, from the FIPS
+   view: the view is applied, for each encapsulation, to a generator made from
+   that call's [random]. Its types do not depend on the generator, so keys
+   made by one application serve in another. *)
+module Mlkem768_for_hpke = struct
+  module F = Libjade.Fips (struct
+    let generate _ = None
+  end)
+
+  include F.Mlkem768
+
+  type shared_secret = shared_secret_key
+
+  let shared_secret_to_octets = shared_secret_key_to_octets
+
+  let encapsulate ~random ek =
+    let module G = Libjade.Fips (struct
+      let generate n = Some (random n)
+    end) in
+    match G.Mlkem768.encaps ek with
+    | Ok (k, c) -> (c, k)
+    | Error e -> invalid_arg (Format.asprintf "%a" pp_error e)
+
+  let decapsulate = decaps
 end
 
 (* Applied as hpke applies its Mlkem_kem functor. *)
 module Hpke_accepts (_ : HPKE_MLKEM) = struct end
-module _ = Hpke_accepts (Mlkem_names (Libjade.Mlkem512))
-module _ = Hpke_accepts (Mlkem_names (Libjade.Mlkem768))
-module _ = Hpke_accepts (Mlkem_names (Libjade.Mlkem1024))
+module _ = Hpke_accepts (Mlkem768_for_hpke)
+
+(* The views draw from this generator, whose answers each test sets. *)
+let source : (int -> string option) ref = ref (fun _ -> None)
+
+module Fips = Libjade.Fips (struct
+  let generate n = !source n
+end)
 
 let sets : (int * (module S)) list =
   [
-    (512, (module Libjade.Mlkem512));
-    (768, (module Libjade.Mlkem768));
-    (1024, (module Libjade.Mlkem1024));
+    (512, (module Fips.Mlkem512));
+    (768, (module Fips.Mlkem768));
+    (1024, (module Fips.Mlkem1024));
   ]
 
 (* Not random: a reproducible byte stream, enough to drive the API. *)
 let stream seed =
   let state = ref seed in
   fun n ->
-    String.init n (fun _ ->
-        state := (!state * 1103515245) + 12345;
-        Char.chr ((!state lsr 16) land 0xff))
+    Some
+      (String.init n (fun _ ->
+           state := (!state * 1103515245) + 12345;
+           Char.chr ((!state lsr 16) land 0xff)))
 
 let error = Alcotest.testable Libjade.Ml_kem.pp_error ( = )
 let bytes = Alcotest.testable Ohex.pp String.equal
+let get = Result.get_ok
 
 let for_all f () =
   List.iter
@@ -83,21 +108,19 @@ let available _ (module K : S) =
   Alcotest.(check bool) "available on this machine" true (K.available ())
 
 let round_trip _ (module K : S) =
-  let random = stream 1 in
+  source := stream 1;
   for _ = 1 to 20 do
-    let ek, dk = K.generate ~random () in
+    let ek, dk = get (K.keygen ()) in
     let ek' =
-      Result.get_ok
-        (K.encapsulation_key_of_octets (K.encapsulation_key_to_octets ek))
+      get (K.encapsulation_key_of_octets (K.encapsulation_key_to_octets ek))
     in
-    let k, c = K.encapsulate ~random ek' in
-    let c' = Result.get_ok (K.ciphertext_of_octets (K.ciphertext_to_octets c)) in
+    let k, c = get (K.encaps ek') in
+    let c' = get (K.ciphertext_of_octets (K.ciphertext_to_octets c)) in
     Alcotest.check bytes "shared secret key"
       (K.shared_secret_key_to_octets k)
-      (K.shared_secret_key_to_octets (K.decapsulate dk c'));
+      (K.shared_secret_key_to_octets (K.decaps dk c'));
     let dk' =
-      Result.get_ok
-        (K.decapsulation_key_of_seed (K.decapsulation_key_to_seed dk))
+      get (K.decapsulation_key_of_seed (K.decapsulation_key_to_seed dk))
     in
     Alcotest.check bytes "same key from its seed"
       (K.encapsulation_key_to_octets ek)
@@ -105,16 +128,22 @@ let round_trip _ (module K : S) =
   done
 
 let sizes _ (module K : S) =
-  let ek, dk = K.generate ~random:(stream 2) () in
-  let k, c = K.encapsulate ~random:(stream 3) ek in
+  source := stream 2;
+  let ek, dk = get (K.keygen ()) in
+  let k, c = get (K.encaps ek) in
   Alcotest.(check int) "seed" 64 (String.length (K.decapsulation_key_to_seed dk));
   Alcotest.(check int)
     "encapsulation key" K.encapsulation_key_size
     (String.length (K.encapsulation_key_to_octets ek));
   Alcotest.(check int)
+    "decapsulation key" K.decapsulation_key_size
+    (String.length (K.decapsulation_key_to_octets dk));
+  Alcotest.(check int)
     "ciphertext" K.ciphertext_size
     (String.length (K.ciphertext_to_octets c));
-  Alcotest.(check int) "shared secret key" 32 (String.length (K.shared_secret_key_to_octets k))
+  Alcotest.(check int)
+    "shared secret key" 32
+    (String.length (K.shared_secret_key_to_octets k))
 
 let lengths _ (module K : S) =
   let expect what expected actual r =
@@ -138,27 +167,34 @@ let lengths _ (module K : S) =
         (K.ciphertext_of_octets (String.make n '\000')))
     [ -1; 1; -K.seed_size ]
 
-let bad_random _ (module K : S) =
-  let short n = String.make (n - 1) 'x' and long n = String.make (n + 1) 'x' in
-  let raises name f =
-    match f () with
-    | _ -> Alcotest.failf "%s: no exception" name
-    | exception Invalid_argument _ -> ()
+(* A failing generator, or one that gives the wrong length, is FIPS's ⊥. *)
+let bad_generator _ (module K : S) =
+  source := stream 4;
+  let ek, _ = get (K.keygen ()) in
+  let rng_failure what = function
+    | Error Libjade.Ml_kem.Rng_failure -> ()
+    | _ -> Alcotest.failf "%s: no Rng_failure" what
   in
-  raises "generate, short" (fun () -> ignore (K.generate ~random:short ()));
-  raises "generate, long" (fun () -> ignore (K.generate ~random:long ()));
-  let ek, _ = K.generate ~random:(stream 4) () in
-  raises "encapsulate, short" (fun () -> ignore (K.encapsulate ~random:short ek));
-  raises "encapsulate, long" (fun () -> ignore (K.encapsulate ~random:long ek))
+  List.iter
+    (fun (name, gen) ->
+      source := gen;
+      rng_failure ("keygen, " ^ name) (K.keygen ());
+      rng_failure ("encaps, " ^ name) (K.encaps ek))
+    [
+      ("failing", fun _ -> None);
+      ("short", fun n -> Some (String.make (n - 1) 'x'));
+      ("long", fun n -> Some (String.make (n + 1) 'x'));
+    ]
 
 let implicit_rejection _ (module K : S) =
-  let ek, dk = K.generate ~random:(stream 5) () in
-  let k, c = K.encapsulate ~random:(stream 6) ek in
+  source := stream 5;
+  let ek, dk = get (K.keygen ()) in
+  let k, c = get (K.encaps ek) in
   let raw = Bytes.of_string (K.ciphertext_to_octets c) in
   Bytes.set raw 0 (Char.chr (Char.code (Bytes.get raw 0) lxor 1));
-  let c' = Result.get_ok (K.ciphertext_of_octets (Bytes.to_string raw)) in
-  let k1 = K.shared_secret_key_to_octets (K.decapsulate dk c') in
-  let k2 = K.shared_secret_key_to_octets (K.decapsulate dk c') in
+  let c' = get (K.ciphertext_of_octets (Bytes.to_string raw)) in
+  let k1 = K.shared_secret_key_to_octets (K.decaps dk c') in
+  let k2 = K.shared_secret_key_to_octets (K.decaps dk c') in
   Alcotest.(check bool) "differs" false (k1 = K.shared_secret_key_to_octets k);
   Alcotest.check bytes "deterministic" k1 k2
 
@@ -173,14 +209,26 @@ let backend_names () =
     ]
     names
 
-let derand_lengths () =
-  let module D = Libjade_for_testing.Mlkem768 in
-  match D.keygen ~d:(String.make 31 'a') ~z:(String.make 32 'a') with
+let internal_lengths () =
+  let module D = Libjade_for_testing.Fips.Mlkem768 in
+  match D.keygen_internal ~d:(String.make 31 'a') ~z:(String.make 32 'a') with
   | Error
       (Libjade.Ml_kem.Invalid_length
          { what = "d"; expected = 32; actual = 31 }) ->
       ()
   | _ -> Alcotest.fail "short d accepted"
+
+(* The adapter gives what hpke expects: (c, K), with K the key decapsulation
+   recovers. *)
+let hpke_adapter () =
+  let module H = Mlkem768_for_hpke in
+  let random n = Option.get (stream 6 n) in
+  let dk = get (H.decapsulation_key_of_seed (random 64)) in
+  let ek = H.encapsulation_key_of_decapsulation_key dk in
+  let c, k = H.encapsulate ~random ek in
+  Alcotest.check bytes "K"
+    (H.shared_secret_to_octets k)
+    (H.shared_secret_to_octets (H.decapsulate dk c))
 
 let () =
   let tc name f = Alcotest.test_case name `Quick (for_all f) in
@@ -192,9 +240,10 @@ let () =
           tc "round trip" round_trip;
           tc "sizes" sizes;
           tc "lengths" lengths;
-          tc "bad random" bad_random;
+          tc "bad generator" bad_generator;
           tc "implicit rejection" implicit_rejection;
           Alcotest.test_case "backend names" `Quick backend_names;
-          Alcotest.test_case "derand lengths" `Quick derand_lengths;
+          Alcotest.test_case "internal lengths" `Quick internal_lengths;
+          Alcotest.test_case "hpke adapter" `Quick hpke_adapter;
         ] );
     ]

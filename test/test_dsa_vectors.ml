@@ -1,15 +1,23 @@
 (* Known-answer tests for libjade's ML-DSA, from external oracles only:
    NIST ACVP and C2SP Wycheproof (see vectors/REVISIONS). Every check goes
-   through the OCaml API: the public modules (Libjade.Ml_dsa.S) or the
-   deterministic ones of libjade.for_testing (Libjade.Ml_dsa.DERAND).
+   through the OCaml API: the FIPS view (Libjade.Ml_dsa.Fips.S) or its
+   deterministic counterpart in libjade.for_testing
+   (Libjade.Ml_dsa.Fips.INTERNAL). The view is applied to a generator whose
+   next answer a test sets: hedged signing takes the vectors' rnd from it.
 
    libjade provides pure ML-DSA through ML-DSA.Sign and ML-DSA.Verify only.
    The ACVP groups for the internal interface, external mu and HashML-DSA, and
    the Wycheproof cases that give only mu, have no entry point to test: they
    are skipped, and counted, so that a change in the files shows. *)
 
-module type S = Libjade.Ml_dsa.S
-module type DERAND = Libjade.Ml_dsa.DERAND
+module type S = Libjade.Ml_dsa.Fips.S
+module type DERAND = Libjade.Ml_dsa.Fips.INTERNAL
+
+let next = ref None
+
+module Fips = Libjade.Fips (struct
+  let generate _ = !next
+end)
 
 type set = { n : int; dsa : (module S); derand : (module DERAND) }
 
@@ -17,18 +25,18 @@ let sets =
   [
     {
       n = 44;
-      dsa = (module Libjade.Mldsa44);
-      derand = (module Libjade_for_testing.Mldsa44);
+      dsa = (module Fips.Mldsa44);
+      derand = (module Libjade_for_testing.Fips.Mldsa44);
     };
     {
       n = 65;
-      dsa = (module Libjade.Mldsa65);
-      derand = (module Libjade_for_testing.Mldsa65);
+      dsa = (module Fips.Mldsa65);
+      derand = (module Libjade_for_testing.Fips.Mldsa65);
     };
     {
       n = 87;
-      dsa = (module Libjade.Mldsa87);
-      derand = (module Libjade_for_testing.Mldsa87);
+      dsa = (module Fips.Mldsa87);
+      derand = (module Libjade_for_testing.Fips.Mldsa87);
     };
   ]
 
@@ -74,8 +82,8 @@ let acvp_keygen () =
         (fun t ->
           incr ran;
           let seed = field "seed" t in
-          let { D.public_key = pk; expanded_private_key = sk } =
-            ok "keygen" (D.keygen ~xi:seed)
+          let { D.public_key = pk; private_key = sk } =
+            ok "keygen" (D.keygen_internal ~xi:seed)
           in
           check_bytes "sk" (field "sk" t) sk;
           check_bytes "pk" (field "pk" t) pk;
@@ -109,9 +117,9 @@ let acvp_siggen () =
             let randomness = if deterministic then zeros else field "rnd" t in
             let signature =
               ok "sign"
-                (D.sign ~expanded_private_key:(field "sk" t)
+                (D.sign ~private_key:(field "sk" t)
                    ~context:(field "context" t) ~message:(field "message" t)
-                   ~randomness)
+                   ~rnd:randomness)
             in
             check_bytes "signature" (field "signature" t) signature)
           (tests g))
@@ -192,9 +200,9 @@ let wp_sign_seed s g ~valid t =
       let r =
         if member "rnd" t = `Null then
           K.sign_deterministic ~context key ~message
-        else
-          let rnd = field "rnd" t in
-          K.sign ~context ~random:(fun _ -> rnd) key ~message
+        else (
+          next := Some (field "rnd" t);
+          K.sign ~context key ~message)
       in
       match r with
       | Ok signature ->
@@ -212,9 +220,9 @@ let wp_sign_noseed s g ~valid t =
   let module D = (val s.derand) in
   let r =
     D.sign
-      ~expanded_private_key:(field "privateKey" g)
+      ~private_key:(field "privateKey" g)
       ~context:(opt_field "ctx" t) ~message:(field "msg" t)
-      ~randomness:(if member "rnd" t = `Null then zeros else field "rnd" t)
+      ~rnd:(if member "rnd" t = `Null then zeros else field "rnd" t)
   in
   (match r with
   | Ok signature ->

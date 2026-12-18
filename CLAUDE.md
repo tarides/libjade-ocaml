@@ -19,51 +19,55 @@ libjade's ML-KEM-512/768/1024 and ML-DSA-44/65/87 `avx2`/`sct` assembly. In
 prose, "libjade" alone means the upstream library; the binding is "the
 `libjade` package" or `Libjade`.
 
-- Names and output orders follow FIPS 203 and FIPS 204 strictly (README,
-  "Design decisions"): `shared_secret_key`, `generate` returning `(ek, dk)`
-  and `(pk, sk)`, `encapsulate` returning `(k, c)`; ML-DSA keys are
-  `public_key`/`private_key`. Otherwise the interfaces follow ocaml-pq's
-  `mlkem` and `mldsa`, plus `backend` and `available`.
-- `Libjade.Ml_kem.S` differs from `mlkem` (`Mlkem.Mlkem768`) only by
-  those names and orders, and by its error type, which is distinct and has
-  one more constructor, `Rng_failure`, that only the views return; `Libjade.Ml_dsa.S` differs from `mldsa`
-  (`Mldsa.Mldsa65`) by them and by what libjade imposes: private keys from
-  their 32-byte seed only (libjade cannot derive the public key of an
-  expanded key, nor check one), `private_key_to_seed : private_key ->
-  string`, length-only `signature_of_octets`, pure ML-DSA only.
-- `Libjade.Fips` and `Libjade.Native` show the same six modules under each
-  standard's names, operation names included (the user's decision, option
-  B): FIPS `keygen`/`encaps`/`decaps`, `keygen`/`sign`/`verify`; native
-  (NIST `api.h`) `keypair`/`enc`/`dec`, `keypair`/`signature`/`verify`, with
-  arguments and results in each standard's order. Both are functors over a
-  `Libjade.RNG` (`generate : int -> string option`), applied once: as FIPS
-  has the module generate randomness and `api.h` calls `randombytes`, the
-  views' key generation, encapsulation and signing take no randomness, and a
-  failing generator gives `Error Rng_failure` (FIPS's ⊥). Their module types
-  are `Ml_kem.Fips.S`, `Ml_kem.Native.S` and so on; they share their types
-  with the main modules. `Libjade_for_testing.Fips` and `.Native` do the same for
-  the deterministic entry points (`*_internal`, `*_derand`). `views.ml`
-  holds the adapters; `test/test_views.ml` checks them byte for byte. A
-  common interface with the other OCaml PQC libraries must be a standard (de
-  jure or de facto native), never one library's names (backlog).
-- `DERAND` in each holds the deterministic, expanded-key entry points for
-  known-answer tests and future proofs; they return records
-  (`Ml_kem.keypair`, `Ml_kem.encapsulation`, `Ml_dsa.keypair`), not pairs of
-  strings that a swap would not catch.
+The public API is two views of the same code, each following a standard to
+the letter (the user's decisions; README, "The API and the standards"):
+
+- `Libjade.Fips (R)`: FIPS 203 and FIPS 204's data names, algorithm names
+  (`keygen`/`encaps`/`decaps`, `keygen`/`sign`/`sign_deterministic`/`verify`)
+  and argument and result orders (`(ek, dk)`, `(K, c)`, `(pk, sk)`).
+- `Libjade.Native (R)`: those of NIST's `api.h` (`keypair`/`enc`/`dec`,
+  `keypair`/`signature`/`verify`; `(pk, sk)`, `(ct, ss)`, `dec ct sk`); no
+  deterministic signing, as `api.h` has none.
+- Both are functors over a `Libjade.RNG` (`generate : int -> string option`),
+  applied once: FIPS has the module generate randomness and `api.h` calls
+  `randombytes`, so key generation, encapsulation and signing take no
+  randomness, and a failing generator gives `Error Rng_failure` (FIPS's ⊥);
+  signing checks the context before drawing.
+- They share their types (`Libjade.Types`), so a key made through one view, or
+  one application of a view, serves in another.
+- `Libjade_for_testing.Fips` and `.Native`: the deterministic entry points on
+  encodings (`keygen_internal`, `encaps_internal`, `decaps_internal`,
+  `keygen_internal ~xi`, `sign ~rnd`; `keypair_derand`, `enc_derand`, `dec`,
+  `keypair_internal`, `signature ~rnd`), for known-answer tests only, as FIPS
+  asks; they return records.
+- What libjade imposes on ML-DSA: private keys from their 32-byte seed only
+  (libjade cannot derive the public key of an expanded key, nor check one),
+  length-only signature parsing, pure ML-DSA only.
+- ocaml-pq's `mlkem`/`mldsa` names are not a standard, so they are not a view;
+  `hpke`'s ML-KEM functor gets them through an adapter over the FIPS view
+  (README; `test/test_api.ml`). A common interface with the other OCaml PQC
+  libraries must be a standard, de jure or de facto native (backlog).
+
+The private core (`kem.ml`, `dsa.ml`) is named and shaped as libjade's C
+API: `keypair_derand`, `enc_derand`, `dec`, `check_pk`, `check_sk` with
+public key, secret key, ciphertext, shared secret and coins; `keygen`, `sign`,
+`verify` with verification key, signing key and randomness. Its `Encoded`
+submodule works on encodings, with every check; its typed functions take
+the randomness as bytes. `views.ml` adapts it to the four view module types,
+renaming, reordering, drawing randomness and relabelling error messages.
 
 Libraries:
 
-- `libjade` (`libjade.ml(i)`, `ml_kem.ml`, `ml_dsa.ml`, `raw*.ml`,
-  `kem.ml`, `derand.ml`, `raw_dsa*.ml`, `dsa.ml`, `dsa_derand.ml`,
-  `cpu.ml`, the C stubs and the assembly): `Libjade.Ml_kem`,
-  `Libjade.Ml_dsa`, `Libjade.Mlkem512/768/1024`,
-  `Libjade.Mldsa44/65/87`, and the undocumented
-  `Libjade.For_testing` (the `DERAND` modules). The main module applies
-  the functors; the functors, the externals and `Cpu` are `private_modules`,
-  so no other library, test or benchmark can call libjade past the length
-  checks (`test/ct/test_ct.ml` declares the three raw ML-DSA `sign`
-  externals it needs itself);
-- `libjade.for_testing` (`Libjade_for_testing.*`, `DERAND`), which
+- `libjade` (`libjade.ml(i)`, `ml_kem.ml`, `ml_dsa.ml`, `raw*.ml`, `kem.ml`,
+  `raw_dsa*.ml`, `dsa.ml`, `views.ml`, `cpu.ml`, the C stubs and the
+  assembly): `Libjade.Ml_kem`, `Libjade.Ml_dsa` (the error types and the
+  views' module types), `Libjade.RNG`, `Libjade.Types`, `Libjade.Fips`,
+  `Libjade.Native`, and the undocumented `Libjade.For_testing`. The main
+  module builds the cores and the views; the cores, the adapters, the
+  externals and `Cpu` are `private_modules`, so no other library, test or
+  benchmark can call libjade past the length checks (`test/ct/test_ct.ml`
+  declares the three raw ML-DSA `sign` externals it needs itself);
+- `libjade.for_testing` (`Libjade_for_testing.Fips`, `.Native`), which
   re-exports `Libjade.For_testing`.
 
 `bench/` (not in the package) times this library, ocaml-pq, nox-crypto-pq
@@ -109,7 +113,8 @@ the `@memcheck`/`@ct` aliases need Valgrind; `--rebuild` needs `jasmin`
   `test/vectors/SHA256SUMS`). Never hand-edit `test/vectors/`. Vectors written
   for the FIPS 203 draft (CCTV `unluckysample`, CCTV accumulated hashes) fail
   on the final standard and stay out.
-- **Stub discipline.** Every external is `[@@noalloc]`: it takes immutable
+- **Stub discipline.** It holds in the private cores (`kem.ml`, `dsa.ml`)
+  and only there. Every external is `[@@noalloc]`: it takes immutable
   `string` inputs and `bytes` outputs freshly allocated in OCaml, never
   allocates, raises or calls back, and returns libjade's int. Every length is
   checked in OCaml before the call, and every function that runs libjade calls
@@ -118,15 +123,15 @@ the `@memcheck`/`@ct` aliases need Valgrind; `--rebuild` needs `jasmin`
   read from the `.s` files, plus 4 KiB), so that a stack too small faults on
   its guard page instead of being written past; a re-pin re-reads the
   frames.
-- **FIPS names first, then `mlkem` and `mldsa`.** Public names and output
-  orders are those of FIPS 203 and FIPS 204; where those leave a choice,
-  follow ocaml-pq's `mlkem` and `mldsa`. `test/test_api.ml` applies a copy of
-  `hpke`'s `MLKEM` module type to each ML-KEM module through the README's
-  `Mlkem_names` adapter, and `test/test_differential.ml` and
-  `test/test_dsa_differential.ml` compare results with `mlkem` and `mldsa`
-  byte for byte; all must keep passing. Any other departure from their
-  interfaces needs a reason, recorded in the module's documentation, the
-  README's "Design decisions" and `REGISTER.md`.
+- **Standards only.** The public API is the two views: each follows its
+  standard (FIPS 203/204, or NIST's `api.h`) in names, operation names and
+  argument and result orders; the private core follows libjade's C names.
+  `test/test_api.ml` applies a copy of `hpke`'s `MLKEM` module type to the
+  README's adapter over the FIPS view, `test/test_differential.ml` and
+  `test/test_dsa_differential.ml` compare the FIPS view with `mlkem` and
+  `mldsa` byte for byte, and `test/test_views.ml` the views with each other;
+  all must keep passing. Any departure from a standard needs a reason,
+  recorded in the README's requirement table and `REGISTER.md`.
 - **ML-DSA constant time is checked against a list.** libjade's signing
   declassifies secret-derived values by design, so Valgrind reports there;
   `scripts/check-ct-mldsa.sh` maps each report to a Jasmin line and allows

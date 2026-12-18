@@ -1,11 +1,16 @@
 (* Known-answer tests for libjade's ML-KEM, from external oracles only:
    NIST ACVP, C2SP CCTV and C2SP Wycheproof (see vectors/REVISIONS). Every
-   check goes through the OCaml API: the public modules
-   (Libjade.Ml_kem.S) or the deterministic ones of libjade.for_testing
-   (Libjade.Ml_kem.DERAND). *)
+   check goes through the OCaml API: the FIPS view (Libjade.Ml_kem.Fips.S)
+   or its deterministic counterpart in libjade.for_testing
+   (Libjade.Ml_kem.Fips.INTERNAL). No test here draws randomness, so the
+   view is applied to a generator that always fails. *)
 
-module type S = Libjade.Ml_kem.S
-module type DERAND = Libjade.Ml_kem.DERAND
+module type S = Libjade.Ml_kem.Fips.S
+module type DERAND = Libjade.Ml_kem.Fips.INTERNAL
+
+module Fips = Libjade.Fips (struct
+  let generate _ = None
+end)
 
 type set = { n : int; kem : (module S); derand : (module DERAND) }
 
@@ -13,18 +18,18 @@ let sets =
   [
     {
       n = 512;
-      kem = (module Libjade.Mlkem512);
-      derand = (module Libjade_for_testing.Mlkem512);
+      kem = (module Fips.Mlkem512);
+      derand = (module Libjade_for_testing.Fips.Mlkem512);
     };
     {
       n = 768;
-      kem = (module Libjade.Mlkem768);
-      derand = (module Libjade_for_testing.Mlkem768);
+      kem = (module Fips.Mlkem768);
+      derand = (module Libjade_for_testing.Fips.Mlkem768);
     };
     {
       n = 1024;
-      kem = (module Libjade.Mlkem1024);
-      derand = (module Libjade_for_testing.Mlkem1024);
+      kem = (module Fips.Mlkem1024);
+      derand = (module Libjade_for_testing.Fips.Mlkem1024);
     };
   ]
 
@@ -62,8 +67,8 @@ let acvp_keygen () =
       List.iter
         (fun t ->
           let d = field "d" t and z = field "z" t in
-          let { D.encapsulation_key = ek; expanded_decapsulation_key = dk } =
-            ok "keygen" (D.keygen ~d ~z)
+          let { D.encapsulation_key = ek; decapsulation_key = dk } =
+            ok "keygen" (D.keygen_internal ~d ~z)
           in
           check_bytes "dk" (field "dk" t) dk;
           check_bytes "ek" (field "ek" t) ek;
@@ -88,15 +93,15 @@ let acvp_encap_decap () =
           | "encapsulation" ->
               let { D.shared_secret_key = k; ciphertext = c } =
                 ok "encapsulate"
-                  (D.encapsulate ~encapsulation_key:(field "ek" t)
-                     ~randomness:(field "m" t))
+                  (D.encaps_internal ~encapsulation_key:(field "ek" t)
+                     ~m:(field "m" t))
               in
               check_bytes "c" (field "c" t) c;
               check_bytes "k" (field "k" t) k
           | "decapsulation" ->
               let k =
                 ok "decapsulate"
-                  (D.decapsulate ~expanded_decapsulation_key:(field "dk" t)
+                  (D.decaps_internal ~decapsulation_key:(field "dk" t)
                      ~ciphertext:(field "c" t))
               in
               check_bytes "k" (field "k" t) k
@@ -140,8 +145,9 @@ let wp_keygen_seed s ~valid t =
   let key = ok "of_seed" (K.decapsulation_key_of_seed seed) in
   check_bytes "ek" (field "ek" t)
     K.(encapsulation_key_to_octets (encapsulation_key_of_decapsulation_key key));
-  let { D.expanded_decapsulation_key = dk; _ } =
-    ok "keygen" (D.keygen ~d:(String.sub seed 0 32) ~z:(String.sub seed 32 32))
+  let { D.decapsulation_key = dk; _ } =
+    ok "keygen"
+      (D.keygen_internal ~d:(String.sub seed 0 32) ~z:(String.sub seed 32 32))
   in
   check_bytes "dk" (field "dk" t) dk
 
@@ -149,7 +155,7 @@ let wp_encaps s ~valid t =
   let module K = (val s.kem) in
   let module D = (val s.derand) in
   let ek = field "ek" t and m = field "m" t in
-  let r = D.encapsulate ~encapsulation_key:ek ~randomness:m in
+  let r = D.encaps_internal ~encapsulation_key:ek ~m in
   if valid then (
     let { D.shared_secret_key = k; ciphertext = c } = ok "encapsulate" r in
     check_bytes "c" (field "c" t) c;
@@ -163,7 +169,7 @@ let wp_encaps s ~valid t =
 let wp_semi_expanded_decaps s ~valid t =
   let module D = (val s.derand) in
   let r =
-    D.decapsulate ~expanded_decapsulation_key:(field "dk" t)
+    D.decaps_internal ~decapsulation_key:(field "dk" t)
       ~ciphertext:(field "c" t)
   in
   if valid then check_bytes "K" (field "K" t) (ok "decapsulate" r)
@@ -183,7 +189,7 @@ let wp_test s ~valid t =
             K.(
               encapsulation_key_to_octets
                 (encapsulation_key_of_decapsulation_key key)));
-      check_bytes "K" (field "K" t) K.(shared_secret_key_to_octets (decapsulate key c))
+      check_bytes "K" (field "K" t) K.(shared_secret_key_to_octets (decaps key c))
   | _ -> Alcotest.(check bool) "invalid" false valid
 
 (* CCTV *)
@@ -227,7 +233,7 @@ let cctv_strcmp () =
       let f = fields (Printf.sprintf "vectors/cctv/strcmp/ML-KEM-%d.txt" s.n) in
       let k =
         ok "decapsulate"
-          (D.decapsulate ~expanded_decapsulation_key:(List.assoc "dk" f)
+          (D.decaps_internal ~decapsulation_key:(List.assoc "dk" f)
              ~ciphertext:(List.assoc "c" f))
       in
       check_bytes "K" (List.assoc "K" f) k)

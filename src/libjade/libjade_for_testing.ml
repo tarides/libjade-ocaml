@@ -1,31 +1,14 @@
-(** Deterministic and expanded-key entry points of the [libjade] package, of
-    type {!Libjade.Ml_kem.DERAND} for ML-KEM and {!Libjade.Ml_dsa.DERAND} for
-    ML-DSA, for known-answer tests only. Protocols use {!Libjade}
+(** The deterministic entry points of the [libjade] package, which take
+    their randomness as bytes, under FIPS 203 and FIPS 204's names ({!Fips})
+    and under those of the native C implementations ({!Native}): for
+    known-answer tests only, as FIPS asks. Protocols use {!Libjade}'s views
     instead.
 
-    Where {!Libjade.Mlkem768.available} is [false], every function here
-    raises [Invalid_argument], unless a length check fails first. *)
+    Where a view's [available ()] is [false], every function here raises
+    [Invalid_argument], unless a length check fails first. *)
 
-module Mlkem512 : Libjade.Ml_kem.DERAND =
-  Libjade.For_testing.Mlkem512
-
-module Mlkem768 : Libjade.Ml_kem.DERAND =
-  Libjade.For_testing.Mlkem768
-
-module Mlkem1024 : Libjade.Ml_kem.DERAND =
-  Libjade.For_testing.Mlkem1024
-
-module Mldsa44 : Libjade.Ml_dsa.DERAND =
-  Libjade.For_testing.Mldsa44
-
-module Mldsa65 : Libjade.Ml_dsa.DERAND =
-  Libjade.For_testing.Mldsa65
-
-module Mldsa87 : Libjade.Ml_dsa.DERAND =
-  Libjade.For_testing.Mldsa87
-
-(** The same entry points under FIPS 203 and FIPS 204's names: the internal
-    algorithms ([keygen_internal], [encaps_internal], [decaps_internal];
+(** Under FIPS 203 and FIPS 204's names: the internal algorithms
+    ([keygen_internal], [encaps_internal], [decaps_internal];
     [keygen_internal]) and signing with a given rnd. *)
 module Fips = struct
   module Mlkem512 : Libjade.Ml_kem.Fips.INTERNAL =
@@ -47,7 +30,7 @@ module Fips = struct
     Libjade.For_testing.Fips.Mldsa87
 end
 
-(** The same entry points under the names of the native C implementations
+(** Under the names of the native C implementations
     (libjade, mlkem-native, mldsa-native): [keypair_derand], [enc_derand],
     [dec]; [keypair_internal], [signature], [verify]. *)
 module Native = struct

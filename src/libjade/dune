@@ -88,14 +88,12 @@
   raw1024
   cpu
   kem
-  derand
   ml_dsa
   raw_dsa
   raw_dsa44
   raw_dsa65
   raw_dsa87
   dsa
-  dsa_derand
   views)
  (private_modules
   raw
@@ -104,13 +102,11 @@
   raw1024
   cpu
   kem
-  derand
   raw_dsa
   raw_dsa44
   raw_dsa65
   raw_dsa87
   dsa
-  dsa_derand
   views)
  (foreign_stubs
   (language c)

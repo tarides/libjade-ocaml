@@ -69,6 +69,8 @@
     their contents, equality in variable time; the [_to_octets] and
     [_to_seed] functions return the stored string itself. *)
 
+[@@@warning "-unused-functor-parameter"]
+
 module Ml_kem = Ml_kem
 (** The error type of ML-KEM, shared by both views. *)
 
@@ -84,6 +86,8 @@ module Ml_dsa = Ml_dsa
     choosing one is the application's responsibility. *)
 module type RNG = sig
   val generate : int -> string option
+  (** [generate n] is [Some s], [n] random bytes, or [None] if generation
+      failed. *)
 end
 
 (** The types of each parameter set's keys, ciphertexts, secrets and
@@ -92,46 +96,82 @@ end
 module Types : sig
   module Mlkem512 : sig
     type public_key
+    (** The encapsulation key of FIPS 203, the public key of [api.h]. *)
+
     type secret_key
+    (** The decapsulation key of FIPS 203, the secret key of [api.h]. *)
+
     type ciphertext
+    (** A ciphertext. *)
+
     type shared_secret
+    (** The shared secret key K of FIPS 203, the shared secret of [api.h]. *)
   end
   (** ML-KEM-512 (FIPS 203, security category 1). *)
 
   module Mlkem768 : sig
     type public_key
+    (** The encapsulation key of FIPS 203, the public key of [api.h]. *)
+
     type secret_key
+    (** The decapsulation key of FIPS 203, the secret key of [api.h]. *)
+
     type ciphertext
+    (** A ciphertext. *)
+
     type shared_secret
+    (** The shared secret key K of FIPS 203, the shared secret of [api.h]. *)
   end
   (** ML-KEM-768 (FIPS 203, security category 3). *)
 
   module Mlkem1024 : sig
     type public_key
+    (** The encapsulation key of FIPS 203, the public key of [api.h]. *)
+
     type secret_key
+    (** The decapsulation key of FIPS 203, the secret key of [api.h]. *)
+
     type ciphertext
+    (** A ciphertext. *)
+
     type shared_secret
+    (** The shared secret key K of FIPS 203, the shared secret of [api.h]. *)
   end
   (** ML-KEM-1024 (FIPS 203, security category 5). *)
 
   module Mldsa44 : sig
     type verification_key
+    (** The public key of FIPS 204 and of [api.h]. *)
+
     type signing_key
+    (** The private key of FIPS 204, the secret key of [api.h]. *)
+
     type signature
+    (** A signature. *)
   end
   (** ML-DSA-44 (FIPS 204, security category 2). *)
 
   module Mldsa65 : sig
     type verification_key
+    (** The public key of FIPS 204 and of [api.h]. *)
+
     type signing_key
+    (** The private key of FIPS 204, the secret key of [api.h]. *)
+
     type signature
+    (** A signature. *)
   end
   (** ML-DSA-65 (FIPS 204, security category 3). *)
 
   module Mldsa87 : sig
     type verification_key
+    (** The public key of FIPS 204 and of [api.h]. *)
+
     type signing_key
+    (** The private key of FIPS 204, the secret key of [api.h]. *)
+
     type signature
+    (** A signature. *)
   end
   (** ML-DSA-87 (FIPS 204, security category 5). *)
 end
@@ -147,16 +187,17 @@ end
     make it an approved RBG, which this package cannot vouch for. *)
 
 (** FIPS 203 and FIPS 204: [keygen], [encaps], [decaps]; [keygen], [sign],
-    [sign_deterministic], [verify]. Its types, in [fips.ml], have the same
-    skeleton as {!Native}'s. *)
+    [sign_deterministic], [verify]. Its module types follow {!Native}'s one
+    for one, so the two pages can be read side by side. *)
 module Fips : sig
-  include module type of struct
-    include Fips
-  end
+  include module type of Fips
+  (** @inline *)
 
-  (** The six parameter sets, drawing their randomness from the generator
-      [Make] is applied to. *)
-  module Make (_ : RNG) :
+  (** [Make (R)] is the six parameter sets, drawing their randomness from
+      [R]. Their types are those of {!Types}, whatever [R]: a key made
+      through one application of a view serves in another, and in the other
+      view. *)
+  module Make (R : RNG) :
     S
       with type Mlkem512.encapsulation_key = Types.Mlkem512.public_key
        and type Mlkem512.decapsulation_key = Types.Mlkem512.secret_key
@@ -182,16 +223,17 @@ module Fips : sig
 end
 
 (** The native C interface ([api.h]): [keypair], [enc], [dec]; [keypair],
-    [signature], [verify]. Its types, in [native.ml], have the same skeleton
-    as {!Fips}'s. *)
+    [signature], [verify]. Its module types follow {!Fips}'s one for one, so
+    the two pages can be read side by side. *)
 module Native : sig
-  include module type of struct
-    include Native
-  end
+  include module type of Native
+  (** @inline *)
 
-  (** The six parameter sets, drawing their randomness from the generator
-      [Make] is applied to. *)
-  module Make (_ : RNG) :
+  (** [Make (R)] is the six parameter sets, drawing their randomness from
+      [R]. Their types are those of {!Types}, whatever [R]: a key made
+      through one application of a view serves in another, and in the other
+      view. *)
+  module Make (R : RNG) :
     S
       with type Mlkem512.public_key = Types.Mlkem512.public_key
        and type Mlkem512.secret_key = Types.Mlkem512.secret_key

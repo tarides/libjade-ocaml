@@ -16,6 +16,8 @@
     (FIPS 204, Section 3.6.3). Signing and verification hash the whole message
     in one call that holds the OCaml runtime (see [Libjade]). *)
 
+(** What can go wrong, as a value: FIPS 204's ⊥, its input checks, and
+    libjade's bound on the signing loop. *)
 type error =
   | Invalid_length of { what : string; expected : int; actual : int }
       (** An input of the wrong length: [what] names it. *)
@@ -36,6 +38,7 @@ type error =
       (** The random generator of a view failed, or gave bytes of the wrong
           length: FIPS 204's ⊥ for a failure of random bit generation. *)
 
+(** [pp_error] formats an error for humans. *)
 let pp_error ppf = function
   | Invalid_length { what; expected; actual } ->
       Format.fprintf ppf "invalid %s length: expected %d bytes, got %d" what

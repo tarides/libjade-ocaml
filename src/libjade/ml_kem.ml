@@ -1,6 +1,7 @@
 (** ML-KEM (FIPS 203): the error type that both views share (see
     {!Libjade.Fips} and {!Libjade.Native}). *)
 
+(** What can go wrong, as a value: FIPS 203's ⊥ and its input checks. *)
 type error =
   | Invalid_length of { what : string; expected : int; actual : int }
       (** An input of the wrong length: [what] names it. *)
@@ -10,6 +11,7 @@ type error =
       (** The random generator of a view failed, or gave bytes of the wrong
           length: FIPS 203's ⊥ for a failure of random bit generation. *)
 
+(** [pp_error] formats an error for humans. *)
 let pp_error ppf = function
   | Invalid_length { what; expected; actual } ->
       Format.fprintf ppf "invalid %s length: expected %d bytes, got %d" what

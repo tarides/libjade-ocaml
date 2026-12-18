@@ -3,3 +3,4 @@ _build/
 _opam/
 backlog.md
 changelog.md
+_bench/

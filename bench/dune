@@ -1,0 +1,68 @@
+; Benchmarks (see README.md and scripts/bench.sh). Not part of the
+; pqc-libjade package: no stanza here has a package or a public name, and
+; nothing here is attached to runtest.
+;
+; One executable per OCaml library: ocaml-pq's mldsa and Nitrokey's
+; mldsa-native both name their library Mldsa, so they cannot link together.
+; Where a library is not installed, its executable is built from
+; <name>.missing.ml instead and lists no scheme; README.md describes the
+; switch that has all of them.
+
+(library
+ (name bench_common)
+ (modules bench_common)
+ (enabled_if
+  (= %{architecture} amd64))
+ (foreign_stubs
+  (language c)
+  (names bench_rdtsc)))
+
+(executable
+ (name bench_libjade)
+ (modules bench_libjade)
+ (enabled_if
+  (= %{architecture} amd64))
+ (libraries bench_common pqc-libjade))
+
+(executable
+ (name bench_ocaml_pq)
+ (modules bench_ocaml_pq)
+ (enabled_if
+  (= %{architecture} amd64))
+ (libraries
+  bench_common
+  (select
+   bench_ocaml_pq.ml
+   from
+   (mlkem mldsa -> bench_ocaml_pq.real.ml)
+   (-> bench_ocaml_pq.missing.ml))))
+
+(executable
+ (name bench_nox)
+ (modules bench_nox)
+ (enabled_if
+  (= %{architecture} amd64))
+ (libraries
+  bench_common
+  (select
+   bench_nox.ml
+   from
+   (nox-crypto-pq secret -> bench_nox.real.ml)
+   (-> bench_nox.missing.ml))))
+
+(executable
+ (name bench_mldsa_native)
+ (modules bench_mldsa_native)
+ (enabled_if
+  (= %{architecture} amd64))
+ (libraries
+  bench_common
+  (select
+   bench_mldsa_native.ml
+   from
+   (mldsa-native -> bench_mldsa_native.real.ml)
+   (-> bench_mldsa_native.missing.ml))))
+
+(executable
+ (name bench_report)
+ (modules bench_report))

@@ -122,6 +122,10 @@ scripts/check-provenance.sh          # vendored files = the pinned libjade commi
 opam exec -- scripts/check-provenance.sh --rebuild
                                      # also recompile them with jasminc 2026.09.0
 scripts/fetch-vectors.sh --check     # test vectors = their recorded hashes
+opam exec -- scripts/bench.sh --human
+                                     # speed against the other OCaml libraries
+                                     # and against the same code from C
+                                     # (bench/README.md)
 ```
 
 ## Licence

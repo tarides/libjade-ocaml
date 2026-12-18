@@ -41,6 +41,12 @@ Libraries:
   `Pqc_libjade.Mldsa44/65/87`);
 - `pqc-libjade.for_testing` (`Pqc_libjade_for_testing.*`, `DERAND`).
 
+`bench/` (not in the package) times this library, ocaml-pq, nox-crypto-pq
+and ocaml-mldsa-native with the method and inputs of libjade's
+`bench/bench.c`, and each binding against its own C code run by that
+`bench.c`; the libraries other than ocaml-pq live in the `pqc-bench` switch
+(bench/README.md), never in the default one.
+
 ## Build and test
 
 Always through `opam exec --`, from the repository root:
@@ -54,6 +60,7 @@ opam exec -- scripts/check-ct-mldsa.sh   # ML-DSA signing, up to libjade's decla
 scripts/check-provenance.sh           # vendored files = pinned libjade commit
 opam exec -- scripts/check-provenance.sh --rebuild   # + recompile with jasminc 2026.09.0
 scripts/fetch-vectors.sh --check      # test vectors = recorded SHA-256
+opam exec --switch=pqc-bench -- scripts/bench.sh --human   # benchmarks, bench/README.md
 opam lint pqc-libjade.opam
 ```
 

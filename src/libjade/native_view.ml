@@ -98,7 +98,7 @@ module Dsa (R : RNG) (S : DSA) = struct
   let signature_to_octets = S.signature_to_octets
 end
 
-module Kem_derand (K : KEM) = struct
+module Kem_deterministic (K : KEM) = struct
   type keypair = Native.mlkem_keypair = {
     public_key : string;
     secret_key : string;
@@ -128,7 +128,7 @@ module Kem_derand (K : KEM) = struct
   let check_sk = K.Encoded.check_sk
 end
 
-module Dsa_derand (S : DSA) = struct
+module Dsa_deterministic (S : DSA) = struct
   let names =
     [
       ("verification key", "public key");

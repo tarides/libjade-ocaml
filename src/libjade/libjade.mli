@@ -221,6 +221,6 @@ end
 (* The deterministic entry points, for libjade.for_testing, which
    re-exports them; not for applications. *)
 module For_testing : sig
-  module Fips : Fips.INTERNAL
-  module Native : Native.DERAND
+  module Fips : Fips.DETERMINISTIC
+  module Native : Native.DETERMINISTIC
 end

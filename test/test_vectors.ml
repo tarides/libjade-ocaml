@@ -2,17 +2,17 @@
    NIST ACVP, C2SP CCTV and C2SP Wycheproof (see vectors/REVISIONS). Every
    check goes through the OCaml API: the FIPS view (Libjade.Fips.MLKEM)
    or its deterministic counterpart in libjade.for_testing
-   (Libjade.Fips.MLKEM_INTERNAL). No test here draws randomness, so the
+   (Libjade.Fips.MLKEM_DETERMINISTIC). No test here draws randomness, so the
    view is applied to a generator that always fails. *)
 
 module type S = Libjade.Fips.MLKEM
-module type DERAND = Libjade.Fips.MLKEM_INTERNAL
+module type DETERMINISTIC = Libjade.Fips.MLKEM_DETERMINISTIC
 
 module Fips = Libjade.Fips.Make (struct
   let generate _ = None
 end)
 
-type set = { n : int; kem : (module S); derand : (module DERAND) }
+type set = { n : int; kem : (module S); derand : (module DETERMINISTIC) }
 
 let sets =
   [

@@ -107,7 +107,7 @@ module Dsa (R : RNG) (S : DSA) = struct
   let signature_to_octets = S.signature_to_octets
 end
 
-module Kem_internal (K : KEM) = struct
+module Kem_deterministic (K : KEM) = struct
   let names =
     [
       ("public key", "encapsulation key");
@@ -151,7 +151,7 @@ module Kem_internal (K : KEM) = struct
   let check_decapsulation_key = K.Encoded.check_sk
 end
 
-module Dsa_internal (S : DSA) = struct
+module Dsa_deterministic (S : DSA) = struct
   let names =
     [
       ("verification key", "public key");

@@ -7,15 +7,15 @@
 
    shows what the two standards name and order differently. Libjade.Fips.Make
    gives a module of type S, and Libjade_for_testing.Fips one of type
-   INTERNAL. *)
+   DETERMINISTIC. *)
 
 (** {1 ML-KEM} *)
 
 type mlkem_keypair = { encapsulation_key : string; decapsulation_key : string }
-(** The result of {!MLKEM_INTERNAL.keygen_internal}. *)
+(** The result of {!MLKEM_DETERMINISTIC.keygen_internal}. *)
 
 type mlkem_encapsulation = { shared_secret_key : string; ciphertext : string }
-(** The result of {!MLKEM_INTERNAL.encaps_internal}. *)
+(** The result of {!MLKEM_DETERMINISTIC.encaps_internal}. *)
 
 (** One ML-KEM parameter set. *)
 module type MLKEM = sig
@@ -100,7 +100,7 @@ end
 
 (** The internal algorithms of one parameter set, on encodings: for
     known-answer tests, not for protocols. *)
-module type MLKEM_INTERNAL = sig
+module type MLKEM_DETERMINISTIC = sig
   type keypair = mlkem_keypair = {
     encapsulation_key : string;
     decapsulation_key : string;
@@ -140,7 +140,7 @@ end
 (** {1 ML-DSA} *)
 
 type mldsa_keypair = { public_key : string; private_key : string }
-(** The result of {!MLDSA_INTERNAL.keygen_internal}. *)
+(** The result of {!MLDSA_DETERMINISTIC.keygen_internal}. *)
 
 (** One ML-DSA parameter set. *)
 module type MLDSA = sig
@@ -230,7 +230,7 @@ end
 
 (** The internal and deterministic entry points of one parameter set, on
     encodings: for known-answer tests, not for protocols. *)
-module type MLDSA_INTERNAL = sig
+module type MLDSA_DETERMINISTIC = sig
   type keypair = mldsa_keypair = {
     public_key : string;
     private_key : string;
@@ -278,11 +278,11 @@ end
 
 (** The deterministic entry points of the six parameter sets, on encodings,
     for known-answer tests only: what [libjade.for_testing] gives. *)
-module type INTERNAL = sig
-  module Mlkem512 : MLKEM_INTERNAL
-  module Mlkem768 : MLKEM_INTERNAL
-  module Mlkem1024 : MLKEM_INTERNAL
-  module Mldsa44 : MLDSA_INTERNAL
-  module Mldsa65 : MLDSA_INTERNAL
-  module Mldsa87 : MLDSA_INTERNAL
+module type DETERMINISTIC = sig
+  module Mlkem512 : MLKEM_DETERMINISTIC
+  module Mlkem768 : MLKEM_DETERMINISTIC
+  module Mlkem1024 : MLKEM_DETERMINISTIC
+  module Mldsa44 : MLDSA_DETERMINISTIC
+  module Mldsa65 : MLDSA_DETERMINISTIC
+  module Mldsa87 : MLDSA_DETERMINISTIC
 end

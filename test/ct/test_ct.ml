@@ -24,9 +24,9 @@
 external secret : bytes -> int -> int -> unit = "libjade_ct_secret" [@@noalloc]
 external public : string -> unit = "libjade_ct_public" [@@noalloc]
 
-module type DERAND = Libjade.Fips.MLKEM_INTERNAL
+module type DETERMINISTIC = Libjade.Fips.MLKEM_DETERMINISTIC
 
-let sets : (int * (module DERAND)) list =
+let sets : (int * (module DETERMINISTIC)) list =
   [
     (512, (module Libjade_for_testing.Fips.Mlkem512));
     (768, (module Libjade_for_testing.Fips.Mlkem768));
@@ -46,7 +46,7 @@ let check name expected actual =
   public actual;
   if expected <> actual then failwith (name ^ ": result differs")
 
-let run k (module D : DERAND) =
+let run k (module D : DETERMINISTIC) =
   let { D.encapsulation_key = ek; decapsulation_key = dk } =
     get (D.keygen_internal ~d:(bytes_of 32 'd') ~z:(bytes_of 32 'z'))
   in
@@ -79,7 +79,7 @@ let run k (module D : DERAND) =
   check "implicit rejection" rejected
     (get (D.decaps_internal ~decapsulation_key:secret_dk ~ciphertext:bad))
 
-module type DSA = Libjade.Fips.MLDSA_INTERNAL
+module type DSA = Libjade.Fips.MLDSA_DETERMINISTIC
 
 (* libjade's sign itself, unchecked, as Raw_dsa<n>.sign declares it inside
    libjade, where it is private: the branch on its result must be in this

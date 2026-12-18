@@ -47,20 +47,20 @@ end
 
 module For_testing = struct
   module Fips = struct
-    module Mlkem512 = Fips_view.Kem_internal (Types.Mlkem512)
-    module Mlkem768 = Fips_view.Kem_internal (Types.Mlkem768)
-    module Mlkem1024 = Fips_view.Kem_internal (Types.Mlkem1024)
-    module Mldsa44 = Fips_view.Dsa_internal (Types.Mldsa44)
-    module Mldsa65 = Fips_view.Dsa_internal (Types.Mldsa65)
-    module Mldsa87 = Fips_view.Dsa_internal (Types.Mldsa87)
+    module Mlkem512 = Fips_view.Kem_deterministic (Types.Mlkem512)
+    module Mlkem768 = Fips_view.Kem_deterministic (Types.Mlkem768)
+    module Mlkem1024 = Fips_view.Kem_deterministic (Types.Mlkem1024)
+    module Mldsa44 = Fips_view.Dsa_deterministic (Types.Mldsa44)
+    module Mldsa65 = Fips_view.Dsa_deterministic (Types.Mldsa65)
+    module Mldsa87 = Fips_view.Dsa_deterministic (Types.Mldsa87)
   end
 
   module Native = struct
-    module Mlkem512 = Native_view.Kem_derand (Types.Mlkem512)
-    module Mlkem768 = Native_view.Kem_derand (Types.Mlkem768)
-    module Mlkem1024 = Native_view.Kem_derand (Types.Mlkem1024)
-    module Mldsa44 = Native_view.Dsa_derand (Types.Mldsa44)
-    module Mldsa65 = Native_view.Dsa_derand (Types.Mldsa65)
-    module Mldsa87 = Native_view.Dsa_derand (Types.Mldsa87)
+    module Mlkem512 = Native_view.Kem_deterministic (Types.Mlkem512)
+    module Mlkem768 = Native_view.Kem_deterministic (Types.Mlkem768)
+    module Mlkem1024 = Native_view.Kem_deterministic (Types.Mlkem1024)
+    module Mldsa44 = Native_view.Dsa_deterministic (Types.Mldsa44)
+    module Mldsa65 = Native_view.Dsa_deterministic (Types.Mldsa65)
+    module Mldsa87 = Native_view.Dsa_deterministic (Types.Mldsa87)
   end
 end

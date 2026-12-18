@@ -58,8 +58,8 @@ the randomness as bytes.
 Each view is one file of types and one of adapters, with the same skeleton
 in both views, so that `diff fips.ml native.ml` shows exactly what the two
 standards name and order differently: `fips.ml` and `native.ml` (records,
-`MLKEM`, `MLDSA`, their `_INTERNAL`/`_DERAND` counterparts, `S`, the result of
-`Make`, and `INTERNAL`/`DERAND`), `fips_view.ml` and `native_view.ml` (the
+`MLKEM`, `MLDSA`, their `_DETERMINISTIC` counterparts, `S`, the result of
+`Make`, and `DETERMINISTIC`), `fips_view.ml` and `native_view.ml` (the
 adapters over the cores: renaming, reordering, drawing randomness,
 relabelling error messages), with `view_common.ml` for what they share.
 `Libjade.Fips` is `fips.ml`'s types plus `Make (R)`; the sharing of the views'

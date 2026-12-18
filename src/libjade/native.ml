@@ -8,15 +8,16 @@
 
    shows what the two standards name and order differently. api.h has no
    deterministic signing, so this view has none. Libjade.Native.Make gives a
-   module of type S, and Libjade_for_testing.Native one of type DERAND. *)
+   module of type S, and Libjade_for_testing.Native one of type
+   DETERMINISTIC. *)
 
 (** {1 ML-KEM} *)
 
 type mlkem_keypair = { public_key : string; secret_key : string }
-(** The result of {!MLKEM_DERAND.keypair_derand}. *)
+(** The result of {!MLKEM_DETERMINISTIC.keypair_derand}. *)
 
 type mlkem_encapsulation = { ciphertext : string; shared_secret : string }
-(** The result of {!MLKEM_DERAND.enc_derand}. *)
+(** The result of {!MLKEM_DETERMINISTIC.enc_derand}. *)
 
 (** One ML-KEM parameter set. *)
 module type MLKEM = sig
@@ -96,7 +97,7 @@ end
 (** The derandomized entry points of one parameter set, on encodings, as
     libjade and mlkem-native name them: for known-answer tests, not for
     protocols. *)
-module type MLKEM_DERAND = sig
+module type MLKEM_DETERMINISTIC = sig
   type keypair = mlkem_keypair = { public_key : string; secret_key : string }
 
   type encapsulation = mlkem_encapsulation = {
@@ -134,7 +135,7 @@ type mldsa_keypair = mlkem_keypair = {
   public_key : string;
   secret_key : string;
 }
-(** The result of {!MLDSA_DERAND.keypair_internal}. *)
+(** The result of {!MLDSA_DETERMINISTIC.keypair_internal}. *)
 
 (** One ML-DSA parameter set. *)
 module type MLDSA = sig
@@ -213,7 +214,7 @@ end
 
 (** The derandomized entry points of one parameter set, on encodings, as
     mldsa-native names them: for known-answer tests, not for protocols. *)
-module type MLDSA_DERAND = sig
+module type MLDSA_DETERMINISTIC = sig
   type keypair = mldsa_keypair = { public_key : string; secret_key : string }
 
   val public_key_size : int
@@ -258,11 +259,11 @@ end
 
 (** The deterministic entry points of the six parameter sets, on encodings,
     for known-answer tests only: what [libjade.for_testing] gives. *)
-module type DERAND = sig
-  module Mlkem512 : MLKEM_DERAND
-  module Mlkem768 : MLKEM_DERAND
-  module Mlkem1024 : MLKEM_DERAND
-  module Mldsa44 : MLDSA_DERAND
-  module Mldsa65 : MLDSA_DERAND
-  module Mldsa87 : MLDSA_DERAND
+module type DETERMINISTIC = sig
+  module Mlkem512 : MLKEM_DETERMINISTIC
+  module Mlkem768 : MLKEM_DETERMINISTIC
+  module Mlkem1024 : MLKEM_DETERMINISTIC
+  module Mldsa44 : MLDSA_DETERMINISTIC
+  module Mldsa65 : MLDSA_DETERMINISTIC
+  module Mldsa87 : MLDSA_DETERMINISTIC
 end

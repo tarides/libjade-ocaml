@@ -45,8 +45,8 @@ let kem (type ek dk ct k)
        and type secret_key = dk
        and type ciphertext = ct
        and type shared_secret = k)
-    (module FI : Libjade.Fips.MLKEM_INTERNAL)
-    (module ND : Libjade.Native.MLKEM_DERAND) () =
+    (module FI : Libjade.Fips.MLKEM_DETERMINISTIC)
+    (module ND : Libjade.Native.MLKEM_DETERMINISTIC) () =
   let gen = stream 7 in
   for _ = 1 to 20 do
     let seed = gen 64 and m = gen 32 in
@@ -137,8 +137,8 @@ let dsa (type pk sk sg)
       with type public_key = pk
        and type secret_key = sk
        and type signature = sg)
-    (module FI : Libjade.Fips.MLDSA_INTERNAL)
-    (module ND : Libjade.Native.MLDSA_DERAND) () =
+    (module FI : Libjade.Fips.MLDSA_DETERMINISTIC)
+    (module ND : Libjade.Native.MLDSA_DETERMINISTIC) () =
   let gen = stream 11 in
   for _ = 1 to 5 do
     let xi = gen 32 and rnd = gen 32 and message = gen 50 in

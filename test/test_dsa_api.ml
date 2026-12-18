@@ -4,7 +4,7 @@
    of expanded private keys. *)
 
 module type S = Libjade.Fips.MLDSA
-module type DERAND = Libjade.Fips.MLDSA_INTERNAL
+module type DETERMINISTIC = Libjade.Fips.MLDSA_DETERMINISTIC
 
 (* The view draws from this generator, whose answers each test sets. *)
 let source : (int -> string option) ref = ref (fun _ -> None)
@@ -13,7 +13,7 @@ module Fips = Libjade.Fips.Make (struct
   let generate n = !source n
 end)
 
-let sets : (int * (module S) * (module DERAND)) list =
+let sets : (int * (module S) * (module DETERMINISTIC)) list =
   [
     (44, (module Fips.Mldsa44), (module Libjade_for_testing.Fips.Mldsa44));
     (65, (module Fips.Mldsa65), (module Libjade_for_testing.Fips.Mldsa65));
@@ -194,7 +194,7 @@ let determinism _ (module K : S) _ =
    refused by the deterministic sign, and the same key with that field at the
    largest allowed value is accepted. The first s1 field is the low bits of
    byte 128: 3 bits for eta = 2, 4 bits for eta = 4. *)
-let range_check n _ (module D : DERAND) =
+let range_check n _ (module D : DETERMINISTIC) =
   let eta, width = if n = 65 then (4, 4) else (2, 3) in
   let { D.private_key = sk; _ } =
     ok (D.keygen_internal ~xi:(String.make 32 'x'))

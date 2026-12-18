@@ -1,14 +1,14 @@
 (* Known-answer tests for libjade's ML-KEM, from external oracles only:
    NIST ACVP, C2SP CCTV and C2SP Wycheproof (see vectors/REVISIONS). Every
-   check goes through the OCaml API: the FIPS view (Libjade.Ml_kem.Fips.S)
+   check goes through the OCaml API: the FIPS view (Libjade.Fips.MLKEM)
    or its deterministic counterpart in libjade.for_testing
-   (Libjade.Ml_kem.Fips.INTERNAL). No test here draws randomness, so the
+   (Libjade.Fips.MLKEM_INTERNAL). No test here draws randomness, so the
    view is applied to a generator that always fails. *)
 
-module type S = Libjade.Ml_kem.Fips.S
-module type DERAND = Libjade.Ml_kem.Fips.INTERNAL
+module type S = Libjade.Fips.MLKEM
+module type DERAND = Libjade.Fips.MLKEM_INTERNAL
 
-module Fips = Libjade.Fips (struct
+module Fips = Libjade.Fips.Make (struct
   let generate _ = None
 end)
 

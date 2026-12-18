@@ -13,7 +13,7 @@ let coins i = String.init 32 (fun j -> Char.chr (((i * 13) + j) land 0xff))
 module View (C : sig
   val coins : string
 end) =
-Libjade.Fips (struct
+Libjade.Fips.Make (struct
   let generate _ = Some C.coins
 end)
 

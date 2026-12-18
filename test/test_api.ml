@@ -3,7 +3,7 @@
    rejection, and conformance, through the adapter of README.md, to the
    ML-KEM interface that hpke consumes. *)
 
-module type S = Libjade.Ml_kem.Fips.S
+module type S = Libjade.Fips.MLKEM
 
 (* hpke's MLKEM module type, copied from ocaml-hpke (lib/hpke.ml, ISC licence,
    (c) its contributors), so that drifting from it fails to compile. *)
@@ -43,7 +43,7 @@ end
    that call's [random]. Its types do not depend on the generator, so keys
    made by one application serve in another. *)
 module Mlkem768_for_hpke = struct
-  module F = Libjade.Fips (struct
+  module F = Libjade.Fips.Make (struct
     let generate _ = None
   end)
 
@@ -54,7 +54,7 @@ module Mlkem768_for_hpke = struct
   let shared_secret_to_octets = shared_secret_key_to_octets
 
   let encapsulate ~random ek =
-    let module G = Libjade.Fips (struct
+    let module G = Libjade.Fips.Make (struct
       let generate n = Some (random n)
     end) in
     match G.Mlkem768.encaps ek with
@@ -71,7 +71,7 @@ module _ = Hpke_accepts (Mlkem768_for_hpke)
 (* The views draw from this generator, whose answers each test sets. *)
 let source : (int -> string option) ref = ref (fun _ -> None)
 
-module Fips = Libjade.Fips (struct
+module Fips = Libjade.Fips.Make (struct
   let generate n = !source n
 end)
 

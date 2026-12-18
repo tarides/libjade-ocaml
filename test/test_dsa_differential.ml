@@ -6,13 +6,13 @@
    verification_key where libjade uses the private_key and public_key of
    FIPS 204. *)
 
-module type S = Libjade.Ml_dsa.Fips.S
+module type S = Libjade.Fips.MLDSA
 
 (* The view draws from this generator: each comparison sets the bytes it
    gives, the same ones mlkem and mldsa get through their [random]. *)
 let next = ref ""
 
-module Fips = Libjade.Fips (struct
+module Fips = Libjade.Fips.Make (struct
   let generate _ = Some !next
 end)
 

@@ -22,10 +22,10 @@ prose, "libjade" alone means the upstream library; the binding is "the
 The public API is two views of the same code, each following a standard to
 the letter (the user's decisions; README, "The API and the standards"):
 
-- `Libjade.Fips (R)`: FIPS 203 and FIPS 204's data names, algorithm names
+- `Libjade.Fips.Make (R)`: FIPS 203 and FIPS 204's data names, algorithm names
   (`keygen`/`encaps`/`decaps`, `keygen`/`sign`/`sign_deterministic`/`verify`)
   and argument and result orders (`(ek, dk)`, `(K, c)`, `(pk, sk)`).
-- `Libjade.Native (R)`: those of NIST's `api.h` (`keypair`/`enc`/`dec`,
+- `Libjade.Native.Make (R)`: those of NIST's `api.h` (`keypair`/`enc`/`dec`,
   `keypair`/`signature`/`verify`; `(pk, sk)`, `(ct, ss)`, `dec ct sk`); no
   deterministic signing, as `api.h` has none.
 - Both are functors over a `Libjade.RNG` (`generate : int -> string option`),
@@ -53,16 +53,28 @@ API: `keypair_derand`, `enc_derand`, `dec`, `check_pk`, `check_sk` with
 public key, secret key, ciphertext, shared secret and coins; `keygen`, `sign`,
 `verify` with verification key, signing key and randomness. Its `Encoded`
 submodule works on encodings, with every check; its typed functions take
-the randomness as bytes. `views.ml` adapts it to the four view module types,
-renaming, reordering, drawing randomness and relabelling error messages.
+the randomness as bytes.
+
+Each view is one file of types and one of adapters, with the same skeleton
+in both views, so that `diff fips.ml native.ml` shows exactly what the two
+standards name and order differently: `fips.ml` and `native.ml` (records,
+`MLKEM`, `MLDSA`, their `_INTERNAL`/`_DERAND` counterparts, `S`, the result of
+`Make`, and `INTERNAL`/`DERAND`), `fips_view.ml` and `native_view.ml` (the
+adapters over the cores: renaming, reordering, drawing randomness,
+relabelling error messages), with `view_common.ml` for what they share.
+`Libjade.Fips` is `fips.ml`'s types plus `Make (R)`; the sharing of the views'
+types (`Libjade.Types`) is declared once, in `libjade.mli`. `ml_kem.ml` and
+`ml_dsa.ml` hold only the error types. Keep the two skeletons in step: a
+change to one view's types is a change to the other's.
 
 Libraries:
 
-- `libjade` (`libjade.ml(i)`, `ml_kem.ml`, `ml_dsa.ml`, `raw*.ml`, `kem.ml`,
-  `raw_dsa*.ml`, `dsa.ml`, `views.ml`, `cpu.ml`, the C stubs and the
-  assembly): `Libjade.Ml_kem`, `Libjade.Ml_dsa` (the error types and the
-  views' module types), `Libjade.RNG`, `Libjade.Types`, `Libjade.Fips`,
-  `Libjade.Native`, and the undocumented `Libjade.For_testing`. The main
+- `libjade` (`libjade.ml(i)`, `ml_kem.ml`, `ml_dsa.ml`, `fips.ml`,
+  `native.ml`, `raw*.ml`, `kem.ml`, `raw_dsa*.ml`, `dsa.ml`, `view_common.ml`,
+  `fips_view.ml`, `native_view.ml`, `cpu.ml`, the C stubs and the assembly):
+  `Libjade.Ml_kem`, `Libjade.Ml_dsa` (the error types), `Libjade.RNG`,
+  `Libjade.Types`, `Libjade.Fips`, `Libjade.Native` (each view's types and
+  `Make`), and the undocumented `Libjade.For_testing`. The main
   module builds the cores and the views; the cores, the adapters, the
   externals and `Cpu` are `private_modules`, so no other library, test or
   benchmark can call libjade past the length checks (`test/ct/test_ct.ml`

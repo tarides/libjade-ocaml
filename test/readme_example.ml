@@ -7,7 +7,7 @@ module Rng = struct
     | exception _ -> None (* for instance, not seeded *)
 end
 
-module Fips = Libjade.Fips (Rng)
+module Fips = Libjade.Fips.Make (Rng)
 
 let () =
   Mirage_crypto_rng_unix.use_default ();

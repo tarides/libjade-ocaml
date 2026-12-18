@@ -1,11 +1,12 @@
 (* The six parameter sets and their views, built here so that the cores (Kem,
-   Dsa), the adapters (Views), the externals (Raw<n>, Raw_dsa<n>) and the CPU
-   check stay private to this library (private_modules in dune). *)
+   Dsa), the adapters (View_common, Fips_view, Native_view), the externals
+   (Raw<n>, Raw_dsa<n>) and the CPU check stay private to this library
+   (private_modules in dune). The views' types are in fips.ml and native.ml. *)
 
 module Ml_kem = Ml_kem
 module Ml_dsa = Ml_dsa
 
-module type RNG = Views.RNG
+module type RNG = View_common.RNG
 
 (* The cores, named as libjade's C functions; the interface shows only their
    types, which the views share. *)
@@ -18,40 +19,48 @@ module Types = struct
   module Mldsa87 = Dsa.Make (Raw_dsa87)
 end
 
-module Fips (R : RNG) = struct
-  module Mlkem512 = Views.Kem_fips (R) (Types.Mlkem512)
-  module Mlkem768 = Views.Kem_fips (R) (Types.Mlkem768)
-  module Mlkem1024 = Views.Kem_fips (R) (Types.Mlkem1024)
-  module Mldsa44 = Views.Dsa_fips (R) (Types.Mldsa44)
-  module Mldsa65 = Views.Dsa_fips (R) (Types.Mldsa65)
-  module Mldsa87 = Views.Dsa_fips (R) (Types.Mldsa87)
+module Fips = struct
+  include Fips
+
+  module Make (R : RNG) = struct
+    module Mlkem512 = Fips_view.Kem (R) (Types.Mlkem512)
+    module Mlkem768 = Fips_view.Kem (R) (Types.Mlkem768)
+    module Mlkem1024 = Fips_view.Kem (R) (Types.Mlkem1024)
+    module Mldsa44 = Fips_view.Dsa (R) (Types.Mldsa44)
+    module Mldsa65 = Fips_view.Dsa (R) (Types.Mldsa65)
+    module Mldsa87 = Fips_view.Dsa (R) (Types.Mldsa87)
+  end
 end
 
-module Native (R : RNG) = struct
-  module Mlkem512 = Views.Kem_native (R) (Types.Mlkem512)
-  module Mlkem768 = Views.Kem_native (R) (Types.Mlkem768)
-  module Mlkem1024 = Views.Kem_native (R) (Types.Mlkem1024)
-  module Mldsa44 = Views.Dsa_native (R) (Types.Mldsa44)
-  module Mldsa65 = Views.Dsa_native (R) (Types.Mldsa65)
-  module Mldsa87 = Views.Dsa_native (R) (Types.Mldsa87)
+module Native = struct
+  include Native
+
+  module Make (R : RNG) = struct
+    module Mlkem512 = Native_view.Kem (R) (Types.Mlkem512)
+    module Mlkem768 = Native_view.Kem (R) (Types.Mlkem768)
+    module Mlkem1024 = Native_view.Kem (R) (Types.Mlkem1024)
+    module Mldsa44 = Native_view.Dsa (R) (Types.Mldsa44)
+    module Mldsa65 = Native_view.Dsa (R) (Types.Mldsa65)
+    module Mldsa87 = Native_view.Dsa (R) (Types.Mldsa87)
+  end
 end
 
 module For_testing = struct
   module Fips = struct
-    module Mlkem512 = Views.Kem_fips_internal (Types.Mlkem512)
-    module Mlkem768 = Views.Kem_fips_internal (Types.Mlkem768)
-    module Mlkem1024 = Views.Kem_fips_internal (Types.Mlkem1024)
-    module Mldsa44 = Views.Dsa_fips_internal (Types.Mldsa44)
-    module Mldsa65 = Views.Dsa_fips_internal (Types.Mldsa65)
-    module Mldsa87 = Views.Dsa_fips_internal (Types.Mldsa87)
+    module Mlkem512 = Fips_view.Kem_internal (Types.Mlkem512)
+    module Mlkem768 = Fips_view.Kem_internal (Types.Mlkem768)
+    module Mlkem1024 = Fips_view.Kem_internal (Types.Mlkem1024)
+    module Mldsa44 = Fips_view.Dsa_internal (Types.Mldsa44)
+    module Mldsa65 = Fips_view.Dsa_internal (Types.Mldsa65)
+    module Mldsa87 = Fips_view.Dsa_internal (Types.Mldsa87)
   end
 
   module Native = struct
-    module Mlkem512 = Views.Kem_native_derand (Types.Mlkem512)
-    module Mlkem768 = Views.Kem_native_derand (Types.Mlkem768)
-    module Mlkem1024 = Views.Kem_native_derand (Types.Mlkem1024)
-    module Mldsa44 = Views.Dsa_native_derand (Types.Mldsa44)
-    module Mldsa65 = Views.Dsa_native_derand (Types.Mldsa65)
-    module Mldsa87 = Views.Dsa_native_derand (Types.Mldsa87)
+    module Mlkem512 = Native_view.Kem_derand (Types.Mlkem512)
+    module Mlkem768 = Native_view.Kem_derand (Types.Mlkem768)
+    module Mlkem1024 = Native_view.Kem_derand (Types.Mlkem1024)
+    module Mldsa44 = Native_view.Dsa_derand (Types.Mldsa44)
+    module Mldsa65 = Native_view.Dsa_derand (Types.Mldsa65)
+    module Mldsa87 = Native_view.Dsa_derand (Types.Mldsa87)
   end
 end

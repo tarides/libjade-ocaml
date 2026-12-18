@@ -19,8 +19,8 @@ module Test_rng = struct
     !source n
 end
 
-module Fips = Libjade.Fips (Test_rng)
-module Native = Libjade.Native (Test_rng)
+module Fips = Libjade.Fips.Make (Test_rng)
+module Native = Libjade.Native.Make (Test_rng)
 
 (* The generator gives [s], whatever it is asked for. *)
 let giving s = source := fun _ -> Some s
@@ -35,18 +35,18 @@ let stream seed =
         Char.chr ((!state lsr 16) land 0xff))
 
 let kem (type ek dk ct k)
-    (module F : Libjade.Ml_kem.Fips.S
+    (module F : Libjade.Fips.MLKEM
       with type encapsulation_key = ek
        and type decapsulation_key = dk
        and type ciphertext = ct
        and type shared_secret_key = k)
-    (module N : Libjade.Ml_kem.Native.S
+    (module N : Libjade.Native.MLKEM
       with type public_key = ek
        and type secret_key = dk
        and type ciphertext = ct
        and type shared_secret = k)
-    (module FI : Libjade.Ml_kem.Fips.INTERNAL)
-    (module ND : Libjade.Ml_kem.Native.DERAND) () =
+    (module FI : Libjade.Fips.MLKEM_INTERNAL)
+    (module ND : Libjade.Native.MLKEM_DERAND) () =
   let gen = stream 7 in
   for _ = 1 to 20 do
     let seed = gen 64 and m = gen 32 in
@@ -129,16 +129,16 @@ let kem (type ek dk ct k)
   | _ -> Alcotest.fail "keypair_derand accepted 63 bytes of coins"
 
 let dsa (type pk sk sg)
-    (module F : Libjade.Ml_dsa.Fips.S
+    (module F : Libjade.Fips.MLDSA
       with type public_key = pk
        and type private_key = sk
        and type signature = sg)
-    (module N : Libjade.Ml_dsa.Native.S
+    (module N : Libjade.Native.MLDSA
       with type public_key = pk
        and type secret_key = sk
        and type signature = sg)
-    (module FI : Libjade.Ml_dsa.Fips.INTERNAL)
-    (module ND : Libjade.Ml_dsa.Native.DERAND) () =
+    (module FI : Libjade.Fips.MLDSA_INTERNAL)
+    (module ND : Libjade.Native.MLDSA_DERAND) () =
   let gen = stream 11 in
   for _ = 1 to 5 do
     let xi = gen 32 and rnd = gen 32 and message = gen 50 in

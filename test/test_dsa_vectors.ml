@@ -1,8 +1,8 @@
 (* Known-answer tests for libjade's ML-DSA, from external oracles only:
    NIST ACVP and C2SP Wycheproof (see vectors/REVISIONS). Every check goes
-   through the OCaml API: the FIPS view (Libjade.Ml_dsa.Fips.S) or its
+   through the OCaml API: the FIPS view (Libjade.Fips.MLDSA) or its
    deterministic counterpart in libjade.for_testing
-   (Libjade.Ml_dsa.Fips.INTERNAL). The view is applied to a generator whose
+   (Libjade.Fips.MLDSA_INTERNAL). The view is applied to a generator whose
    next answer a test sets: hedged signing takes the vectors' rnd from it.
 
    libjade provides pure ML-DSA through ML-DSA.Sign and ML-DSA.Verify only.
@@ -10,12 +10,12 @@
    the Wycheproof cases that give only mu, have no entry point to test: they
    are skipped, and counted, so that a change in the files shows. *)
 
-module type S = Libjade.Ml_dsa.Fips.S
-module type DERAND = Libjade.Ml_dsa.Fips.INTERNAL
+module type S = Libjade.Fips.MLDSA
+module type DERAND = Libjade.Fips.MLDSA_INTERNAL
 
 let next = ref None
 
-module Fips = Libjade.Fips (struct
+module Fips = Libjade.Fips.Make (struct
   let generate _ = !next
 end)
 

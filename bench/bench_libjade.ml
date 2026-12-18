@@ -5,11 +5,11 @@
 
 let next = ref ""
 
-module Fips = Libjade.Fips (struct
+module Fips = Libjade.Fips.Make (struct
   let generate _ = Some !next
 end)
 
-module Kem (M : Libjade.Ml_kem.Fips.S) = struct
+module Kem (M : Libjade.Fips.MLKEM) = struct
   type seed = string
   type coins = unit
   type keypair = (M.decapsulation_key, M.error) result
@@ -33,7 +33,7 @@ module Kem (M : Libjade.Ml_kem.Fips.S) = struct
   let ss_octets = M.shared_secret_key_to_octets
 end
 
-module Sig (M : Libjade.Ml_dsa.Fips.S) = struct
+module Sig (M : Libjade.Fips.MLDSA) = struct
   type seed = string
   type rnd = unit
   type keygen = (M.private_key, M.error) result

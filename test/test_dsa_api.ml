@@ -3,13 +3,13 @@
    generators, rejection of altered inputs, determinism, and the range check
    of expanded private keys. *)
 
-module type S = Libjade.Ml_dsa.Fips.S
-module type DERAND = Libjade.Ml_dsa.Fips.INTERNAL
+module type S = Libjade.Fips.MLDSA
+module type DERAND = Libjade.Fips.MLDSA_INTERNAL
 
 (* The view draws from this generator, whose answers each test sets. *)
 let source : (int -> string option) ref = ref (fun _ -> None)
 
-module Fips = Libjade.Fips (struct
+module Fips = Libjade.Fips.Make (struct
   let generate n = !source n
 end)
 

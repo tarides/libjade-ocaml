@@ -67,12 +67,14 @@
    (run ar rcs libjade_asm.a %{deps})
    (run %{cc} -shared -o dlljade_asm%{ext_dll} %{deps}))))
 
-; The library. Its main module, libjade.ml(i), applies the functors to
-; the externals and exports the module types and the parameter sets; the
-; functors, the externals and the CPU check are private_modules, out of reach
-; of any other library, so that libjade is only called after the length
-; checks. The deterministic entry points are built here too, in the
-; undocumented Libjade.For_testing, for the library below.
+; The library. Its main module, libjade.ml(i), builds the cores (kem.ml,
+; dsa.ml) and the two views over them; the views' types are in fips.ml and
+; native.ml, the error types in ml_kem.ml and ml_dsa.ml. The cores, the
+; adapters (view_common.ml, fips_view.ml, native_view.ml), the externals and
+; the CPU check are private_modules, out of reach of any other library, so
+; that libjade is only called after the length checks. The deterministic
+; entry points are built here too, in the undocumented Libjade.For_testing,
+; for the library below.
 
 (library
  (name libjade)
@@ -94,7 +96,11 @@
   raw_dsa65
   raw_dsa87
   dsa
-  views)
+  fips
+  native
+  view_common
+  fips_view
+  native_view)
  (private_modules
   raw
   raw512
@@ -107,7 +113,9 @@
   raw_dsa65
   raw_dsa87
   dsa
-  views)
+  view_common
+  fips_view
+  native_view)
  (foreign_stubs
   (language c)
   (names libjade_stubs)

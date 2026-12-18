@@ -3,13 +3,13 @@
    produce byte-identical keys, ciphertexts and shared secrets, including on
    implicit rejection, and accept or reject the same encapsulation keys. *)
 
-module type S = Libjade.Ml_kem.Fips.S
+module type S = Libjade.Fips.MLKEM
 
 (* The view draws from this generator: each comparison sets the bytes it
    gives, the same ones mlkem and mldsa get through their [random]. *)
 let next = ref ""
 
-module Fips = Libjade.Fips (struct
+module Fips = Libjade.Fips.Make (struct
   let generate _ = Some !next
 end)
 

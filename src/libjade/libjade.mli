@@ -17,7 +17,7 @@
     and, for key generation, encapsulation and decapsulation (with their
     input checks) and ML-DSA's internal key generation, signing and
     verification, functionally correct against FIPS 203 and FIPS 204. The
-    standalone key check behind {!Ml_kem.Fips.S.encapsulation_key_of_octets} is
+    standalone key check behind {!Fips.MLKEM.encapsulation_key_of_octets} is
     proved safe, not correct; the exported ML-DSA functions are outside the
     correctness proofs; the compilation to assembly is covered by the Jasmin
     compiler's Rocq proof only in part. jasmin-ct checks the Jasmin code to be
@@ -70,10 +70,10 @@
     [_to_seed] functions return the stored string itself. *)
 
 module Ml_kem = Ml_kem
-(** The error type and the module types of the ML-KEM views. *)
+(** The error type of ML-KEM, shared by both views. *)
 
 module Ml_dsa = Ml_dsa
-(** The error type and the module types of the ML-DSA views. *)
+(** The error type of ML-DSA, shared by both views. *)
 
 (** A random generator: [generate n] is [Some s], [n] bytes, or [None] if it
     failed. Both views turn [None], and bytes of another length, into
@@ -147,79 +147,73 @@ end
     make it an approved RBG, which this package cannot vouch for. *)
 
 (** FIPS 203 and FIPS 204: [keygen], [encaps], [decaps]; [keygen], [sign],
-    [sign_deterministic], [verify]. *)
-module Fips (_ : RNG) : sig
-  module Mlkem512 :
-    Ml_kem.Fips.S
-      with type encapsulation_key = Types.Mlkem512.public_key
-       and type decapsulation_key = Types.Mlkem512.secret_key
-       and type ciphertext = Types.Mlkem512.ciphertext
-       and type shared_secret_key = Types.Mlkem512.shared_secret
-  module Mlkem768 :
-    Ml_kem.Fips.S
-      with type encapsulation_key = Types.Mlkem768.public_key
-       and type decapsulation_key = Types.Mlkem768.secret_key
-       and type ciphertext = Types.Mlkem768.ciphertext
-       and type shared_secret_key = Types.Mlkem768.shared_secret
-  module Mlkem1024 :
-    Ml_kem.Fips.S
-      with type encapsulation_key = Types.Mlkem1024.public_key
-       and type decapsulation_key = Types.Mlkem1024.secret_key
-       and type ciphertext = Types.Mlkem1024.ciphertext
-       and type shared_secret_key = Types.Mlkem1024.shared_secret
-  module Mldsa44 :
-    Ml_dsa.Fips.S
-      with type public_key = Types.Mldsa44.verification_key
-       and type private_key = Types.Mldsa44.signing_key
-       and type signature = Types.Mldsa44.signature
-  module Mldsa65 :
-    Ml_dsa.Fips.S
-      with type public_key = Types.Mldsa65.verification_key
-       and type private_key = Types.Mldsa65.signing_key
-       and type signature = Types.Mldsa65.signature
-  module Mldsa87 :
-    Ml_dsa.Fips.S
-      with type public_key = Types.Mldsa87.verification_key
-       and type private_key = Types.Mldsa87.signing_key
-       and type signature = Types.Mldsa87.signature
+    [sign_deterministic], [verify]. Its types, in [fips.ml], have the same
+    skeleton as {!Native}'s. *)
+module Fips : sig
+  include module type of struct
+    include Fips
+  end
+
+  (** The six parameter sets, drawing their randomness from the generator
+      [Make] is applied to. *)
+  module Make (_ : RNG) :
+    S
+      with type Mlkem512.encapsulation_key = Types.Mlkem512.public_key
+       and type Mlkem512.decapsulation_key = Types.Mlkem512.secret_key
+       and type Mlkem512.ciphertext = Types.Mlkem512.ciphertext
+       and type Mlkem512.shared_secret_key = Types.Mlkem512.shared_secret
+       and type Mlkem768.encapsulation_key = Types.Mlkem768.public_key
+       and type Mlkem768.decapsulation_key = Types.Mlkem768.secret_key
+       and type Mlkem768.ciphertext = Types.Mlkem768.ciphertext
+       and type Mlkem768.shared_secret_key = Types.Mlkem768.shared_secret
+       and type Mlkem1024.encapsulation_key = Types.Mlkem1024.public_key
+       and type Mlkem1024.decapsulation_key = Types.Mlkem1024.secret_key
+       and type Mlkem1024.ciphertext = Types.Mlkem1024.ciphertext
+       and type Mlkem1024.shared_secret_key = Types.Mlkem1024.shared_secret
+       and type Mldsa44.public_key = Types.Mldsa44.verification_key
+       and type Mldsa44.private_key = Types.Mldsa44.signing_key
+       and type Mldsa44.signature = Types.Mldsa44.signature
+       and type Mldsa65.public_key = Types.Mldsa65.verification_key
+       and type Mldsa65.private_key = Types.Mldsa65.signing_key
+       and type Mldsa65.signature = Types.Mldsa65.signature
+       and type Mldsa87.public_key = Types.Mldsa87.verification_key
+       and type Mldsa87.private_key = Types.Mldsa87.signing_key
+       and type Mldsa87.signature = Types.Mldsa87.signature
 end
 
 (** The native C interface ([api.h]): [keypair], [enc], [dec]; [keypair],
-    [signature], [verify]. *)
-module Native (_ : RNG) : sig
-  module Mlkem512 :
-    Ml_kem.Native.S
-      with type public_key = Types.Mlkem512.public_key
-       and type secret_key = Types.Mlkem512.secret_key
-       and type ciphertext = Types.Mlkem512.ciphertext
-       and type shared_secret = Types.Mlkem512.shared_secret
-  module Mlkem768 :
-    Ml_kem.Native.S
-      with type public_key = Types.Mlkem768.public_key
-       and type secret_key = Types.Mlkem768.secret_key
-       and type ciphertext = Types.Mlkem768.ciphertext
-       and type shared_secret = Types.Mlkem768.shared_secret
-  module Mlkem1024 :
-    Ml_kem.Native.S
-      with type public_key = Types.Mlkem1024.public_key
-       and type secret_key = Types.Mlkem1024.secret_key
-       and type ciphertext = Types.Mlkem1024.ciphertext
-       and type shared_secret = Types.Mlkem1024.shared_secret
-  module Mldsa44 :
-    Ml_dsa.Native.S
-      with type public_key = Types.Mldsa44.verification_key
-       and type secret_key = Types.Mldsa44.signing_key
-       and type signature = Types.Mldsa44.signature
-  module Mldsa65 :
-    Ml_dsa.Native.S
-      with type public_key = Types.Mldsa65.verification_key
-       and type secret_key = Types.Mldsa65.signing_key
-       and type signature = Types.Mldsa65.signature
-  module Mldsa87 :
-    Ml_dsa.Native.S
-      with type public_key = Types.Mldsa87.verification_key
-       and type secret_key = Types.Mldsa87.signing_key
-       and type signature = Types.Mldsa87.signature
+    [signature], [verify]. Its types, in [native.ml], have the same skeleton
+    as {!Fips}'s. *)
+module Native : sig
+  include module type of struct
+    include Native
+  end
+
+  (** The six parameter sets, drawing their randomness from the generator
+      [Make] is applied to. *)
+  module Make (_ : RNG) :
+    S
+      with type Mlkem512.public_key = Types.Mlkem512.public_key
+       and type Mlkem512.secret_key = Types.Mlkem512.secret_key
+       and type Mlkem512.ciphertext = Types.Mlkem512.ciphertext
+       and type Mlkem512.shared_secret = Types.Mlkem512.shared_secret
+       and type Mlkem768.public_key = Types.Mlkem768.public_key
+       and type Mlkem768.secret_key = Types.Mlkem768.secret_key
+       and type Mlkem768.ciphertext = Types.Mlkem768.ciphertext
+       and type Mlkem768.shared_secret = Types.Mlkem768.shared_secret
+       and type Mlkem1024.public_key = Types.Mlkem1024.public_key
+       and type Mlkem1024.secret_key = Types.Mlkem1024.secret_key
+       and type Mlkem1024.ciphertext = Types.Mlkem1024.ciphertext
+       and type Mlkem1024.shared_secret = Types.Mlkem1024.shared_secret
+       and type Mldsa44.public_key = Types.Mldsa44.verification_key
+       and type Mldsa44.secret_key = Types.Mldsa44.signing_key
+       and type Mldsa44.signature = Types.Mldsa44.signature
+       and type Mldsa65.public_key = Types.Mldsa65.verification_key
+       and type Mldsa65.secret_key = Types.Mldsa65.signing_key
+       and type Mldsa65.signature = Types.Mldsa65.signature
+       and type Mldsa87.public_key = Types.Mldsa87.verification_key
+       and type Mldsa87.secret_key = Types.Mldsa87.signing_key
+       and type Mldsa87.signature = Types.Mldsa87.signature
 end
 
 (**/**)
@@ -227,21 +221,6 @@ end
 (* The deterministic entry points, for libjade.for_testing, which
    re-exports them; not for applications. *)
 module For_testing : sig
-  module Fips : sig
-    module Mlkem512 : Ml_kem.Fips.INTERNAL
-    module Mlkem768 : Ml_kem.Fips.INTERNAL
-    module Mlkem1024 : Ml_kem.Fips.INTERNAL
-    module Mldsa44 : Ml_dsa.Fips.INTERNAL
-    module Mldsa65 : Ml_dsa.Fips.INTERNAL
-    module Mldsa87 : Ml_dsa.Fips.INTERNAL
-  end
-
-  module Native : sig
-    module Mlkem512 : Ml_kem.Native.DERAND
-    module Mlkem768 : Ml_kem.Native.DERAND
-    module Mlkem1024 : Ml_kem.Native.DERAND
-    module Mldsa44 : Ml_dsa.Native.DERAND
-    module Mldsa65 : Ml_dsa.Native.DERAND
-    module Mldsa87 : Ml_dsa.Native.DERAND
-  end
+  module Fips : Fips.INTERNAL
+  module Native : Native.DERAND
 end

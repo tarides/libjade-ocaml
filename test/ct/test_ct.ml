@@ -24,7 +24,7 @@
 external secret : bytes -> int -> int -> unit = "libjade_ct_secret" [@@noalloc]
 external public : string -> unit = "libjade_ct_public" [@@noalloc]
 
-module type DERAND = Libjade.Ml_kem.Fips.INTERNAL
+module type DERAND = Libjade.Fips.MLKEM_INTERNAL
 
 let sets : (int * (module DERAND)) list =
   [
@@ -79,7 +79,7 @@ let run k (module D : DERAND) =
   check "implicit rejection" rejected
     (get (D.decaps_internal ~decapsulation_key:secret_dk ~ciphertext:bad))
 
-module type DSA = Libjade.Ml_dsa.Fips.INTERNAL
+module type DSA = Libjade.Fips.MLDSA_INTERNAL
 
 (* libjade's sign itself, unchecked, as Raw_dsa<n>.sign declares it inside
    libjade, where it is private: the branch on its result must be in this

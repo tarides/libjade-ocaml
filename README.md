@@ -45,7 +45,7 @@ module Rng = struct
     | exception _ -> None (* for instance, not seeded *)
 end
 
-module Fips = Libjade.Fips (Rng)
+module Fips = Libjade.Fips.Make (Rng)
 
 let () =
   Mirage_crypto_rng_unix.use_default ();
@@ -66,14 +66,14 @@ let () =
 
 (`test/readme_example.ml` is this example, compiled and run by `dune runtest`.)
 The FIPS view is applied once to the random generator it draws from; the
-native view, `Libjade.Native (Rng)`, is used the same way, with `keypair`,
+native view, `Libjade.Native.Make (Rng)`, is used the same way, with `keypair`,
 `enc`, `dec`, `signature` and `verify`.
 
 ## The API and the standards
 
 ### Two views, one core
 
-| | `Libjade.Fips (R)` | `Libjade.Native (R)` |
+| | `Libjade.Fips.Make (R)` | `Libjade.Native.Make (R)` |
 | --- | --- | --- |
 | Follows | FIPS 203 and FIPS 204 | the C interface of NIST's `api.h` |
 | ML-KEM | `keygen`, `encaps`, `decaps` | `keypair`, `enc`, `dec` |
@@ -88,6 +88,18 @@ shaped as libjade's C API (`keypair_derand`, `enc_derand`, `dec`, `check_pk`,
 `check_sk`; `keygen`, `sign`, `verify`), which takes its randomness as bytes
 and holds every check made before a call into libjade; the views rename,
 reorder, and draw the randomness.
+
+Each view's types sit in one file, `src/libjade/fips.ml` and
+`src/libjade/native.ml`, with the same skeleton (the scheme's module types
+`MLKEM` and `MLDSA`, their deterministic counterparts, and `S`, what `Make`
+gives), so that
+
+```
+diff src/libjade/fips.ml src/libjade/native.ml
+```
+
+shows exactly what the two standards name and order differently. Their
+adapters over the core are `fips_view.ml` and `native_view.ml`.
 
 The deterministic entry points, which take their randomness as bytes, are in
 `Libjade_for_testing`, for known-answer tests only, under each view's names:
@@ -232,7 +244,7 @@ module type to it):
 
 ```ocaml
 module Mlkem768_for_hpke = struct
-  module F = Libjade.Fips (struct
+  module F = Libjade.Fips.Make (struct
     let generate _ = None
   end)
 
@@ -243,7 +255,7 @@ module Mlkem768_for_hpke = struct
   let shared_secret_to_octets = shared_secret_key_to_octets
 
   let encapsulate ~random ek =
-    let module G = Libjade.Fips (struct
+    let module G = Libjade.Fips.Make (struct
       let generate n = Some (random n)
     end) in
     match G.Mlkem768.encaps ek with

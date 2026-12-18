@@ -34,7 +34,7 @@ module type MLKEM = sig
   type error = Ml_kem.error =
     | Invalid_length of { what : string; expected : int; actual : int }
     | Invalid_encoding of string
-    | Rng_failure
+    | Rbg_failure
 
   val pp_error : Format.formatter -> error -> unit
   (** [pp_error] formats an error for humans. *)
@@ -70,12 +70,12 @@ module type MLKEM = sig
 
   val keypair : unit -> (public_key * secret_key, error) result
   (** [keypair ()] is [(pk, sk)], with its coins drawn from the view's
-      random generator (as [crypto_kem_keypair] draws them from
-      [randombytes]), or [Error Rng_failure] if it fails. *)
+      random bit generator (as [crypto_kem_keypair] draws them from
+      [randombytes]), or [Error Rbg_failure] if it fails. *)
 
   val enc : public_key -> (ciphertext * shared_secret, error) result
   (** [enc pk] is [(ct, ss)], with its coins drawn from the view's random
-      generator, or [Error Rng_failure] if it fails. *)
+      generator, or [Error Rbg_failure] if it fails. *)
 
   val dec : ciphertext -> secret_key -> shared_secret
   (** [dec ct sk] is the shared secret of [ct]; a ciphertext not made for
@@ -178,7 +178,7 @@ module type MLDSA = sig
     | Invalid_encoding of string
     | Context_too_long of int
     | Signing_failed
-    | Rng_failure
+    | Rbg_failure
 
   val pp_error : Format.formatter -> error -> unit
   (** [pp_error] formats an error for humans. *)
@@ -207,7 +207,7 @@ module type MLDSA = sig
 
   val keypair : unit -> (public_key * secret_key, error) result
   (** [keypair ()] is [(pk, sk)], with its seed drawn from the view's random
-      generator, or [Error Rng_failure] if it fails. *)
+      generator, or [Error Rbg_failure] if it fails. *)
 
   val signature :
     ?context:string ->
@@ -215,9 +215,9 @@ module type MLDSA = sig
     secret_key ->
     (signature, error) result
   (** [signature ?context ~message sk] is the hedged signature of
-      [message], with rnd drawn from the view's random generator. A context
+      [message], with rnd drawn from the view's random bit generator. A context
       of more than 255 bytes gives [Error (Context_too_long n)] without
-      drawing; a failure of the generator gives [Error Rng_failure]. The
+      drawing; a failure of the generator gives [Error Rbg_failure]. The
       context defaults to [""]. *)
 
   val verify :

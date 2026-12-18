@@ -7,8 +7,8 @@ type error =
       (** An input of the wrong length: [what] names it. *)
   | Invalid_encoding of string
       (** An input of the right length that fails a FIPS 203 input check. *)
-  | Rng_failure
-      (** The random generator of a view failed, or gave bytes of the wrong
+  | Rbg_failure
+      (** The random bit generator of a view failed, or gave bytes of the wrong
           length: FIPS 203's ⊥ for a failure of random bit generation. *)
 
 (** [pp_error] formats an error for humans. *)
@@ -17,4 +17,4 @@ let pp_error ppf = function
       Format.fprintf ppf "invalid %s length: expected %d bytes, got %d" what
         expected actual
   | Invalid_encoding what -> Format.fprintf ppf "invalid %s encoding" what
-  | Rng_failure -> Format.pp_print_string ppf "random bit generation failed"
+  | Rbg_failure -> Format.pp_print_string ppf "random bit generation failed"

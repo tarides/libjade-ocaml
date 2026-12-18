@@ -172,8 +172,8 @@ let bad_generator _ (module K : S) =
   source := stream 4;
   let ek, _ = get (K.keygen ()) in
   let rng_failure what = function
-    | Error Libjade.Ml_kem.Rng_failure -> ()
-    | _ -> Alcotest.failf "%s: no Rng_failure" what
+    | Error Libjade.Ml_kem.Rbg_failure -> ()
+    | _ -> Alcotest.failf "%s: no Rbg_failure" what
   in
   List.iter
     (fun (name, gen) ->

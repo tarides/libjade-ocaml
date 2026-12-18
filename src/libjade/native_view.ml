@@ -4,7 +4,7 @@
 
 open View_common
 
-module Kem (R : RNG) (K : KEM) = struct
+module Kem (R : RBG) (K : KEM) = struct
   let names = [ ("coins", "seed") ]
   let relabel r = Result.map_error (relabel_kem names) r
   let backend = K.backend
@@ -13,7 +13,7 @@ module Kem (R : RNG) (K : KEM) = struct
   type error = Ml_kem.error =
     | Invalid_length of { what : string; expected : int; actual : int }
     | Invalid_encoding of string
-    | Rng_failure
+    | Rbg_failure
 
   let pp_error = Ml_kem.pp_error
 
@@ -48,7 +48,7 @@ module Kem (R : RNG) (K : KEM) = struct
   let shared_secret_to_octets = K.shared_secret_to_octets
 end
 
-module Dsa (R : RNG) (S : DSA) = struct
+module Dsa (R : RBG) (S : DSA) = struct
   let names =
     [
       ("verification key", "public key");
@@ -65,7 +65,7 @@ module Dsa (R : RNG) (S : DSA) = struct
     | Invalid_encoding of string
     | Context_too_long of int
     | Signing_failed
-    | Rng_failure
+    | Rbg_failure
 
   let pp_error = Ml_dsa.pp_error
 
@@ -80,7 +80,7 @@ module Dsa (R : RNG) (S : DSA) = struct
 
   let keypair () =
     match draw (module R) S.randomness_size with
-    | None -> Error Rng_failure
+    | None -> Error Rbg_failure
     | Some randomness -> relabel (S.keygen ~randomness)
 
   let signature ?(context = "") ~message sk =

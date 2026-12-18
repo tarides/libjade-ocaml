@@ -32,7 +32,7 @@ module type MLKEM = sig
   type error = Ml_kem.error =
     | Invalid_length of { what : string; expected : int; actual : int }
     | Invalid_encoding of string
-    | Rng_failure
+    | Rbg_failure
 
   val pp_error : Format.formatter -> error -> unit
   (** [pp_error] formats an error for humans. *)
@@ -68,13 +68,13 @@ module type MLKEM = sig
   val keygen :
     unit -> (encapsulation_key * decapsulation_key, error) result
   (** [keygen ()] is ML-KEM.KeyGen (FIPS 203, Algorithm 19): [(ek, dk)],
-      with [d || z] drawn from the view's random generator, or
-      [Error Rng_failure] (FIPS 203's ⊥) if it fails. *)
+      with [d || z] drawn from the view's random bit generator, or
+      [Error Rbg_failure] (FIPS 203's ⊥) if it fails. *)
 
   val encaps :
     encapsulation_key -> (shared_secret_key * ciphertext, error) result
   (** [encaps ek] is ML-KEM.Encaps (Algorithm 20): [(K, c)], with m drawn
-      from the view's random generator, or [Error Rng_failure] if it
+      from the view's random bit generator, or [Error Rbg_failure] if it
       fails. *)
 
   val decaps : decapsulation_key -> ciphertext -> shared_secret_key
@@ -183,7 +183,7 @@ module type MLDSA = sig
     | Invalid_encoding of string
     | Context_too_long of int
     | Signing_failed
-    | Rng_failure
+    | Rbg_failure
 
   val pp_error : Format.formatter -> error -> unit
   (** [pp_error] formats an error for humans. *)
@@ -212,7 +212,7 @@ module type MLDSA = sig
 
   val keygen : unit -> (public_key * private_key, error) result
   (** [keygen ()] is ML-DSA.KeyGen (FIPS 204, Algorithm 1): [(pk, sk)], with
-      xi drawn from the view's random generator, or [Error Rng_failure]
+      xi drawn from the view's random bit generator, or [Error Rbg_failure]
       (FIPS 204's ⊥) if it fails. *)
 
   val sign :
@@ -221,10 +221,10 @@ module type MLDSA = sig
     message:string ->
     (signature, error) result
   (** [sign ?context sk ~message] is ML-DSA.Sign(sk, M, ctx) (Algorithm 2),
-      hedged, with rnd drawn from the view's random generator. As in
+      hedged, with rnd drawn from the view's random bit generator. As in
       Algorithm 2, the context is checked first: more than 255 bytes give
       [Error (Context_too_long n)] without drawing; then a failure of the
-      generator gives [Error Rng_failure]. The context defaults to [""]. *)
+      generator gives [Error Rbg_failure]. The context defaults to [""]. *)
 
   val sign_deterministic :
     ?context:string ->

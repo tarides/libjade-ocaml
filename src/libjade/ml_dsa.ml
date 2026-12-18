@@ -34,8 +34,8 @@ type error =
       (** The signing loop reached libjade's iteration bound (9361 iterations
           for ML-DSA-87, more for the others; FIPS 204 requires at least 814).
           Reaching it is negligibly unlikely. *)
-  | Rng_failure
-      (** The random generator of a view failed, or gave bytes of the wrong
+  | Rbg_failure
+      (** The random bit generator of a view failed, or gave bytes of the wrong
           length: FIPS 204's ⊥ for a failure of random bit generation. *)
 
 (** [pp_error] formats an error for humans. *)
@@ -48,4 +48,4 @@ let pp_error ppf = function
       Format.fprintf ppf "context of %d bytes, longer than 255" n
   | Signing_failed ->
       Format.pp_print_string ppf "signing reached its iteration bound"
-  | Rng_failure -> Format.pp_print_string ppf "random bit generation failed"
+  | Rbg_failure -> Format.pp_print_string ppf "random bit generation failed"

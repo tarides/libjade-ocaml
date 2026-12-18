@@ -2,19 +2,19 @@
    generator they are applied to, drawing from it, relabelling the core's
    error messages, and the signatures of the cores (Kem, Dsa) they adapt.
 
-   The randomized operations of the main views draw from the RNG they are
+   The randomized operations of the main views draw from the RBG they are
    applied to, as FIPS 203 and FIPS 204 have the module generate its
    randomness and as api.h's functions call randombytes: a failure, or bytes
-   of the wrong length, is Rng_failure, FIPS's ⊥. The core reports errors
+   of the wrong length, is Rbg_failure, FIPS's ⊥. The core reports errors
    under libjade's names (public key, secret key, coins; verification key,
    signing key, randomness); each view relabels them into its own. *)
 
-module type RNG = sig
+module type RBG = sig
   val generate : int -> string option
 end
 
 (* n bytes from R, or None. *)
-let draw (module R : RNG) n =
+let draw (module R : RBG) n =
   match R.generate n with
   | Some s when String.length s = n -> Some s
   | _ -> None
@@ -86,9 +86,9 @@ module type KEM = sig
 end
 
 (* Coins drawn from R, then [f] on them. *)
-let with_coins (module R : RNG) n f =
+let with_coins (module R : RBG) n f =
   match draw (module R) n with
-  | None -> Error Ml_kem.Rng_failure
+  | None -> Error Ml_kem.Rbg_failure
   | Some coins -> f coins
 
 (* What the views need from Dsa.Make. *)
@@ -151,10 +151,10 @@ end
 let zeros = String.make Raw_dsa.randomness_size '\000'
 
 (* As FIPS 204's Algorithm 2: the context first, then rnd. *)
-let sign_drawing (module R : RNG) sign ~context =
+let sign_drawing (module R : RBG) sign ~context =
   match Raw_dsa.check_context context with
   | Error _ as e -> e
   | Ok () -> (
       match draw (module R) Raw_dsa.randomness_size with
-      | None -> Error Ml_dsa.Rng_failure
+      | None -> Error Ml_dsa.Rbg_failure
       | Some randomness -> sign ~randomness)

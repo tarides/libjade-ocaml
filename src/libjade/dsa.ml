@@ -2,7 +2,7 @@
    functions (keygen, sign, verify, with their verification key, signing key,
    signature, context and randomness), over the externals of Raw_dsa. The
    views (Views) show it under FIPS 204's names and under api.h's, and draw
-   its randomness from their random generator.
+   its randomness from their random bit generator.
 
    The stub discipline holds here, and only here: every length, and the
    context's, is checked before a call, inputs are immutable strings and

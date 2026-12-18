@@ -6,7 +6,7 @@
 module Ml_kem = Ml_kem
 module Ml_dsa = Ml_dsa
 
-module type RNG = View_common.RNG
+module type RBG = View_common.RBG
 
 (* The cores, named as libjade's C functions; the interface shows only their
    types, which the views share. *)
@@ -22,7 +22,7 @@ end
 module Fips = struct
   include Fips
 
-  module Make (R : RNG) = struct
+  module Make (R : RBG) = struct
     module Mlkem512 = Fips_view.Kem (R) (Types.Mlkem512)
     module Mlkem768 = Fips_view.Kem (R) (Types.Mlkem768)
     module Mlkem1024 = Fips_view.Kem (R) (Types.Mlkem1024)
@@ -35,7 +35,7 @@ end
 module Native = struct
   include Native
 
-  module Make (R : RNG) = struct
+  module Make (R : RBG) = struct
     module Mlkem512 = Native_view.Kem (R) (Types.Mlkem512)
     module Mlkem768 = Native_view.Kem (R) (Types.Mlkem768)
     module Mlkem1024 = Native_view.Kem (R) (Types.Mlkem1024)

@@ -2,7 +2,7 @@
    functions (keypair_derand, enc_derand, dec, check_pk, check_sk, with
    their public key, secret key, ciphertext, shared secret and coins), over
    the externals of Raw. The views (Views) show it under FIPS 203's names and
-   under api.h's, and draw its coins from their random generator.
+   under api.h's, and draw its coins from their random bit generator.
 
    The stub discipline holds here, and only here: every length is checked
    before a call, inputs are immutable strings and outputs bytes allocated

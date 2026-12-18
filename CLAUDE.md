@@ -28,10 +28,10 @@ the letter (the user's decisions; README, "The API and the standards"):
 - `Libjade.Native.Make (R)`: those of NIST's `api.h` (`keypair`/`enc`/`dec`,
   `keypair`/`signature`/`verify`; `(pk, sk)`, `(ct, ss)`, `dec ct sk`); no
   deterministic signing, as `api.h` has none.
-- Both are functors over a `Libjade.RNG` (`generate : int -> string option`),
+- Both are functors over a `Libjade.RBG` (`generate : int -> string option`),
   applied once: FIPS has the module generate randomness and `api.h` calls
   `randombytes`, so key generation, encapsulation and signing take no
-  randomness, and a failing generator gives `Error Rng_failure` (FIPS's ⊥);
+  randomness, and a failing generator gives `Error Rbg_failure` (FIPS's ⊥);
   signing checks the context before drawing.
 - They share their types (`Libjade.Types`), so a key made through one view, or
   one application of a view, serves in another.
@@ -72,7 +72,7 @@ Libraries:
 - `libjade` (`libjade.ml(i)`, `ml_kem.ml`, `ml_dsa.ml`, `fips.ml`,
   `native.ml`, `raw*.ml`, `kem.ml`, `raw_dsa*.ml`, `dsa.ml`, `view_common.ml`,
   `fips_view.ml`, `native_view.ml`, `cpu.ml`, the C stubs and the assembly):
-  `Libjade.Ml_kem`, `Libjade.Ml_dsa` (the error types), `Libjade.RNG`,
+  `Libjade.Ml_kem`, `Libjade.Ml_dsa` (the error types), `Libjade.RBG`,
   `Libjade.Types`, `Libjade.Fips`, `Libjade.Native` (each view's types and
   `Make`), and the undocumented `Libjade.For_testing`. The main
   module builds the cores and the views; the cores, the adapters, the

@@ -1,13 +1,13 @@
 (* The example of README.md, kept compiling and passing. *)
 
-module Rng = struct
+module Rbg = struct
   let generate n =
     match Mirage_crypto_rng.generate n with
     | s -> Some s
     | exception _ -> None (* for instance, not seeded *)
 end
 
-module Fips = Libjade.Fips.Make (Rng)
+module Fips = Libjade.Fips.Make (Rbg)
 
 let () =
   Mirage_crypto_rng_unix.use_default ();

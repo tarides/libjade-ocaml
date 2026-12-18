@@ -235,7 +235,7 @@ let wp_sign_noseed s g ~valid t =
       | Invalid_encoding _ -> assert (flag "InvalidPrivateKey" t)
       | Context_too_long _ -> assert (flag "InvalidContext" t)
       | Signing_failed -> Alcotest.fail "signing failed"
-      | Rng_failure -> Alcotest.fail "no generator is used here"));
+      | Rbg_failure -> Alcotest.fail "no generator is used here"));
   true
 
 let wp_verify s g ~valid t =

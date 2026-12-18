@@ -117,8 +117,8 @@ let bad_generator _ (module K : S) _ =
   draw_from 4;
   let _, sk = ok (K.keygen ()) in
   let rng_failure what = function
-    | Error Libjade.Ml_dsa.Rng_failure -> ()
-    | _ -> Alcotest.failf "%s: no Rng_failure" what
+    | Error Libjade.Ml_dsa.Rbg_failure -> ()
+    | _ -> Alcotest.failf "%s: no Rbg_failure" what
   in
   List.iter
     (fun (name, gen) ->

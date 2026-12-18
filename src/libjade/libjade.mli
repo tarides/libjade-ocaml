@@ -5,7 +5,7 @@
     views of the same code: {!Fips}, under the names, algorithm names and
     orders of FIPS 203 and FIPS 204, and {!Native}, under those of the C
     interface that implementations share (NIST's [api.h]). Both are applied,
-    once, to the random generator they draw from ({!RNG}), and share their
+    once, to the random bit generator they draw from ({!RBG}), and share their
     types ({!Types}): a key made through one serves in the other.
 
     {2 What is proved}
@@ -77,14 +77,14 @@ module Ml_kem = Ml_kem
 module Ml_dsa = Ml_dsa
 (** The error type of ML-DSA, shared by both views. *)
 
-(** A random generator: [generate n] is [Some s], [n] bytes, or [None] if it
+(** A random bit generator: [generate n] is [Some s], [n] bytes, or [None] if it
     failed. Both views turn [None], and bytes of another length, into
-    [Error Rng_failure], FIPS's ⊥. FIPS 203 and FIPS 204 require an approved
+    [Error Rbg_failure], FIPS's ⊥. FIPS 203 and FIPS 204 require an approved
     RBG (SP 800-90A, -90B and -90C) with a security strength of at least 128,
     192 or 256 bits for ML-KEM-512, -768 or -1024, and of at least 192 or 256
     bits for ML-DSA-65 or -87 (ML-DSA-44: 128, and 192 to keep category 2);
     choosing one is the application's responsibility. *)
-module type RNG = sig
+module type RBG = sig
   val generate : int -> string option
   (** [generate n] is [Some s], [n] random bytes, or [None] if generation
       failed. *)
@@ -181,7 +181,7 @@ end
     Both standards keep randomness out of the caller's hands: FIPS 203 and
     FIPS 204 have the cryptographic module generate it, and [api.h]'s
     functions call a [randombytes] that the application links in once. A
-    view is applied, once, to the random generator it draws from, and its
+    view is applied, once, to the random bit generator it draws from, and its
     key generation, encapsulation and signing take no randomness argument.
     This makes the generator part of the view, not of each call; it does not
     make it an approved RBG, which this package cannot vouch for. *)
@@ -197,7 +197,7 @@ module Fips : sig
       [R]. Their types are those of {!Types}, whatever [R]: a key made
       through one application of a view serves in another, and in the other
       view. *)
-  module Make (R : RNG) :
+  module Make (R : RBG) :
     S
       with type Mlkem512.encapsulation_key = Types.Mlkem512.public_key
        and type Mlkem512.decapsulation_key = Types.Mlkem512.secret_key
@@ -233,7 +233,7 @@ module Native : sig
       [R]. Their types are those of {!Types}, whatever [R]: a key made
       through one application of a view serves in another, and in the other
       view. *)
-  module Make (R : RNG) :
+  module Make (R : RBG) :
     S
       with type Mlkem512.public_key = Types.Mlkem512.public_key
        and type Mlkem512.secret_key = Types.Mlkem512.secret_key

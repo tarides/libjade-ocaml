@@ -5,7 +5,7 @@
    compiles only if the views share their types (Libjade.Types). The views are
    applied to a test generator whose answers each test sets, and which counts
    its calls: a failing generator, or one that gives the wrong length, must
-   give Rng_failure, and a context that is too long must be refused before the
+   give Rbg_failure, and a context that is too long must be refused before the
    generator is called. *)
 
 let bytes = Alcotest.testable Ohex.pp String.equal
@@ -13,14 +13,14 @@ let get = Result.get_ok
 let source : (int -> string option) ref = ref (fun _ -> None)
 let calls = ref 0
 
-module Test_rng = struct
+module Test_rbg = struct
   let generate n =
     incr calls;
     !source n
 end
 
-module Fips = Libjade.Fips.Make (Test_rng)
-module Native = Libjade.Native.Make (Test_rng)
+module Fips = Libjade.Fips.Make (Test_rbg)
+module Native = Libjade.Native.Make (Test_rbg)
 
 (* The generator gives [s], whatever it is asked for. *)
 let giving s = source := fun _ -> Some s
@@ -108,8 +108,8 @@ let kem (type ek dk ct k)
       (FI.check_decapsulation_key dk_octets)
   done;
   let rng_failure what = function
-    | Error Libjade.Ml_kem.Rng_failure -> ()
-    | _ -> Alcotest.failf "%s: no Rng_failure" what
+    | Error Libjade.Ml_kem.Rbg_failure -> ()
+    | _ -> Alcotest.failf "%s: no Rbg_failure" what
   in
   let dk = get (F.decapsulation_key_of_seed (String.make 64 's')) in
   let ek = F.encapsulation_key_of_decapsulation_key dk in
@@ -192,8 +192,8 @@ let dsa (type pk sk sg)
       (F.signature_to_octets (get (F.sign_deterministic ~context sk ~message)))
   done;
   let rng_failure what = function
-    | Error Libjade.Ml_dsa.Rng_failure -> ()
-    | _ -> Alcotest.failf "%s: no Rng_failure" what
+    | Error Libjade.Ml_dsa.Rbg_failure -> ()
+    | _ -> Alcotest.failf "%s: no Rbg_failure" what
   in
   let sk = get (F.private_key_of_seed (String.make 32 'x')) in
   let message = "message" in

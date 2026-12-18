@@ -38,6 +38,9 @@ register. Nothing in this repository is proved yet. Still to come:
 ## Use
 
 ```ocaml
+(* The kernel's generator, through mirage-crypto-rng: after [use_default]
+   below, every draw is a getrandom(2) call. Whether that is an approved RBG
+   depends on the kernel (README, "Randomness"). *)
 module Rbg = struct
   let generate n =
     match Mirage_crypto_rng.generate n with
@@ -183,6 +186,34 @@ the application's choice: FIPS requires at least 128, 192 and 256 bits of
 security strength for ML-KEM-512, -768 and -1024, and 192 and 256 for
 ML-DSA-65 and -87 (128 for ML-DSA-44, which drops to category 1 below 192).
 The package checks only the length of what the generator returns.
+
+The package supplies no generator, and makes no claim about the one it is
+given: whether a generator is approved, and strong enough, is a property of the
+deployment (its kernel or validated library, and their entropy sources), which
+no library can establish. The example above uses the kernel's generator through
+mirage-crypto-rng: after `Mirage_crypto_rng_unix.use_default ()`, every draw is
+a `getrandom(2)` call, with no state in the process. That generator is approved
+only where the kernel's random bit generator is validated, which this package
+does not check. A FIPS deployment applies the views to its validated module's
+generator instead.
+
+A predictable generator makes ML-KEM's decapsulation keys and shared secrets
+predictable, and ML-DSA's private keys (its signing randomness is hedged with
+the private key). Never apply a view to:
+
+- `Stdlib.Random`, in any form: it is not a cryptographic generator;
+- a generator seeded from the clock, a process id or a constant;
+- a fixed or replayed generator, such as a test's: deterministic inputs belong
+  in `Libjade_for_testing`, for known-answer tests;
+- a generator whose state lives in the process and can be copied, by `fork` or
+  by a snapshot of a virtual machine or unikernel, unless it detects the copy
+  and reseeds: both copies then draw the same bytes;
+- one generator state shared between OCaml 5 domains without a lock.
+
+The package cannot detect any of these: their output passes its length check,
+known-answer tests and statistical tests alike. Nor does it run a health test
+on what it draws: a test such as SP 800-90B's repetition count catches only a
+stuck source, and would suggest an assurance the package cannot give.
 
 ### Errors
 

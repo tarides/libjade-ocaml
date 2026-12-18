@@ -1,5 +1,8 @@
 (* The example of README.md, kept compiling and passing. *)
 
+(* The kernel's generator, through mirage-crypto-rng: after [use_default]
+   below, every draw is a getrandom(2) call. Whether that is an approved RBG
+   depends on the kernel (README, "Randomness"). *)
 module Rbg = struct
   let generate n =
     match Mirage_crypto_rng.generate n with

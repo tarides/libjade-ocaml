@@ -83,7 +83,16 @@ module Ml_dsa = Ml_dsa
     RBG (SP 800-90A, -90B and -90C) with a security strength of at least 128,
     192 or 256 bits for ML-KEM-512, -768 or -1024, and of at least 192 or 256
     bits for ML-DSA-65 or -87 (ML-DSA-44: 128, and 192 to keep category 2);
-    choosing one is the application's responsibility. *)
+    choosing one is the application's responsibility.
+
+    The package supplies no generator and checks only the length of each
+    draw: it cannot tell an approved generator from a predictable one, and a
+    predictable one makes keys and shared secrets predictable. Never use
+    [Stdlib.Random]; a generator seeded from the clock, a process id or a
+    constant; a fixed or replayed one (deterministic inputs belong in
+    [Libjade_for_testing], for known-answer tests); a generator whose state
+    [fork] or a virtual machine snapshot can copy, unless it detects the copy
+    and reseeds; or one state shared between domains without a lock. *)
 module type RBG = sig
   val generate : int -> string option
   (** [generate n] is [Some s], [n] random bytes, or [None] if generation

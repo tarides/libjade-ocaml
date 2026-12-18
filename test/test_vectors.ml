@@ -1,11 +1,11 @@
-(* Known-answer tests for pqc-libjade's ML-KEM, from external oracles only:
+(* Known-answer tests for libjade's ML-KEM, from external oracles only:
    NIST ACVP, C2SP CCTV and C2SP Wycheproof (see vectors/REVISIONS). Every
    check goes through the OCaml API: the public modules
-   (Pqc_libjade.Ml_kem.S) or the deterministic ones of pqc-libjade.for_testing
-   (Pqc_libjade.Ml_kem.DERAND). *)
+   (Libjade.Ml_kem.S) or the deterministic ones of libjade.for_testing
+   (Libjade.Ml_kem.DERAND). *)
 
-module type S = Pqc_libjade.Ml_kem.S
-module type DERAND = Pqc_libjade.Ml_kem.DERAND
+module type S = Libjade.Ml_kem.S
+module type DERAND = Libjade.Ml_kem.DERAND
 
 type set = { n : int; kem : (module S); derand : (module DERAND) }
 
@@ -13,18 +13,18 @@ let sets =
   [
     {
       n = 512;
-      kem = (module Pqc_libjade.Mlkem512);
-      derand = (module Pqc_libjade_for_testing.Mlkem512);
+      kem = (module Libjade.Mlkem512);
+      derand = (module Libjade_for_testing.Mlkem512);
     };
     {
       n = 768;
-      kem = (module Pqc_libjade.Mlkem768);
-      derand = (module Pqc_libjade_for_testing.Mlkem768);
+      kem = (module Libjade.Mlkem768);
+      derand = (module Libjade_for_testing.Mlkem768);
     };
     {
       n = 1024;
-      kem = (module Pqc_libjade.Mlkem1024);
-      derand = (module Pqc_libjade_for_testing.Mlkem1024);
+      kem = (module Libjade.Mlkem1024);
+      derand = (module Libjade_for_testing.Mlkem1024);
     };
   ]
 
@@ -37,7 +37,7 @@ let check_bytes msg expected actual = Alcotest.check bytes msg expected actual
 
 let ok msg = function
   | Ok v -> v
-  | Error e -> Alcotest.failf "%s: %a" msg Pqc_libjade.Ml_kem.pp_error e
+  | Error e -> Alcotest.failf "%s: %a" msg Libjade.Ml_kem.pp_error e
 
 let is_error = function Ok _ -> false | Error _ -> true
 
@@ -235,7 +235,7 @@ let cctv_strcmp () =
 
 let () =
   let tc name f = Alcotest.test_case name `Quick f in
-  Alcotest.run "pqc-libjade vectors"
+  Alcotest.run "libjade vectors"
     [
       ( "acvp",
         [ tc "keyGen" acvp_keygen; tc "encapDecap" acvp_encap_decap ] );

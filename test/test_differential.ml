@@ -1,9 +1,9 @@
-(* pqc-libjade against ocaml-pq's mlkem, an independent pure-OCaml
+(* libjade against ocaml-pq's mlkem, an independent pure-OCaml
    implementation: on the same seeds, messages and ciphertexts, both must
    produce byte-identical keys, ciphertexts and shared secrets, including on
    implicit rejection, and accept or reject the same encapsulation keys. *)
 
-module type S = Pqc_libjade.Ml_kem.S
+module type S = Libjade.Ml_kem.S
 
 (* The part of mlkem's interface used here. *)
 module type OTHER = sig
@@ -85,12 +85,12 @@ module Compare (A : S) (B : OTHER) = struct
     done
 end
 
-module C512 = Compare (Pqc_libjade.Mlkem512) (Mlkem.Mlkem512)
-module C768 = Compare (Pqc_libjade.Mlkem768) (Mlkem.Mlkem768)
-module C1024 = Compare (Pqc_libjade.Mlkem1024) (Mlkem.Mlkem1024)
+module C512 = Compare (Libjade.Mlkem512) (Mlkem.Mlkem512)
+module C768 = Compare (Libjade.Mlkem768) (Mlkem.Mlkem768)
+module C1024 = Compare (Libjade.Mlkem1024) (Mlkem.Mlkem1024)
 
 let () =
-  Alcotest.run "pqc-libjade vs mlkem"
+  Alcotest.run "libjade vs mlkem"
     [
       ( "differential",
         [

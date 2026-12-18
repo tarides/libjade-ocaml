@@ -8,18 +8,18 @@ let expanded_decapsulation_key_size = 3168
 let ciphertext_size = 1568
 
 external keypair : bytes -> bytes -> string -> int
-  = "pqc_libjade_mlkem1024_keypair"
+  = "libjade_mlkem1024_keypair"
 [@@noalloc]
 
 external enc : bytes -> bytes -> string -> string -> int
-  = "pqc_libjade_mlkem1024_enc"
+  = "libjade_mlkem1024_enc"
 [@@noalloc]
 
-external dec : bytes -> string -> string -> int = "pqc_libjade_mlkem1024_dec"
+external dec : bytes -> string -> string -> int = "libjade_mlkem1024_dec"
 [@@noalloc]
 
-external check_pk : string -> int = "pqc_libjade_mlkem1024_check_pk"
+external check_pk : string -> int = "libjade_mlkem1024_check_pk"
 [@@noalloc]
 
-external check_sk : string -> int = "pqc_libjade_mlkem1024_check_sk"
+external check_sk : string -> int = "libjade_mlkem1024_check_sk"
 [@@noalloc]

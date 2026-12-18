@@ -2,19 +2,19 @@
    median_cycles) on standard input and prints a Markdown table per scheme:
    for each operation and backend, the median over the passes of the
    per-pass medians, their range, the overhead of each OCaml binding over
-   its C baseline, and the ratio to pqc-libjade. *)
+   its C baseline, and the ratio to libjade. *)
 
 (* Each OCaml binding and the C build of the same code. *)
 let baselines =
   [
-    ("pqc-libjade", "libjade-c");
+    ("libjade", "libjade-c");
     ("ocaml-mldsa-native", "mldsa-native-c");
     ("nox-crypto-pq", "libcrux-c");
   ]
 
 let order =
   [
-    "pqc-libjade";
+    "libjade";
     "libjade-c";
     "ocaml-mldsa-native";
     "mldsa-native-c";
@@ -79,7 +79,7 @@ let () =
         Printf.printf "\n### %s\n\n" scheme;
         print_string
           "| operation | backend | median ticks | range over passes | OCaml \
-           overhead over its C | / pqc-libjade |\n\
+           overhead over its C | / libjade |\n\
            | --- | --- | ---: | ---: | ---: | ---: |\n";
         let rows =
           List.sort
@@ -105,7 +105,7 @@ let () =
                         (100. *. (m -. c) /. c))
             in
             let ratio =
-              match get (scheme, "pqc-libjade", op) with
+              match get (scheme, "libjade", op) with
               | Some r -> Printf.sprintf "%.2f" (m /. r)
               | None -> ""
             in

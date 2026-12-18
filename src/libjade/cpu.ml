@@ -1,4 +1,4 @@
-external available : unit -> bool = "pqc_libjade_available" [@@noalloc]
+external available : unit -> bool = "libjade_available" [@@noalloc]
 
 (* Computed once, when the program starts: a Lazy.t forced from two domains
    at once could raise. *)

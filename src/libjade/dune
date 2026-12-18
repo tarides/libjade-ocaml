@@ -54,7 +54,7 @@
 (rule
  (enabled_if
   (= %{architecture} amd64))
- (targets libpqc_jade.a dllpqc_jade%{ext_dll})
+ (targets libjade_asm.a dlljade_asm%{ext_dll})
  (deps
   jade_mlkem512.o
   jade_mlkem768.o
@@ -64,23 +64,23 @@
   jade_mldsa87.o)
  (action
   (progn
-   (run ar rcs libpqc_jade.a %{deps})
-   (run %{cc} -shared -o dllpqc_jade%{ext_dll} %{deps}))))
+   (run ar rcs libjade_asm.a %{deps})
+   (run %{cc} -shared -o dlljade_asm%{ext_dll} %{deps}))))
 
-; The library. Its main module, pqc_libjade.ml(i), applies the functors to
+; The library. Its main module, libjade.ml(i), applies the functors to
 ; the externals and exports the module types and the parameter sets; the
 ; functors, the externals and the CPU check are private_modules, out of reach
 ; of any other library, so that libjade is only called after the length
 ; checks. The deterministic entry points are built here too, in the
-; undocumented Pqc_libjade.For_testing, for the library below.
+; undocumented Libjade.For_testing, for the library below.
 
 (library
- (name pqc_libjade)
- (public_name pqc-libjade)
+ (name libjade)
+ (public_name libjade)
  (enabled_if
   (= %{architecture} amd64))
  (modules
-  pqc_libjade
+  libjade
   ml_kem
   raw
   raw512
@@ -112,14 +112,14 @@
   dsa_derand)
  (foreign_stubs
   (language c)
-  (names pqc_libjade_stubs)
+  (names libjade_stubs)
   (include_dirs vendor/src/include))
- (foreign_archives pqc_jade))
+ (foreign_archives jade_asm))
 
 (library
- (name pqc_libjade_for_testing)
- (public_name pqc-libjade.for_testing)
+ (name libjade_for_testing)
+ (public_name libjade.for_testing)
  (enabled_if
   (= %{architecture} amd64))
- (modules pqc_libjade_for_testing)
- (libraries pqc_libjade))
+ (modules libjade_for_testing)
+ (libraries libjade))

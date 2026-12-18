@@ -3,14 +3,14 @@
    rejection of altered inputs, determinism, and the range check of
    expanded private keys. *)
 
-module type S = Pqc_libjade.Ml_dsa.S
-module type DERAND = Pqc_libjade.Ml_dsa.DERAND
+module type S = Libjade.Ml_dsa.S
+module type DERAND = Libjade.Ml_dsa.DERAND
 
 let sets : (int * (module S) * (module DERAND)) list =
   [
-    (44, (module Pqc_libjade.Mldsa44), (module Pqc_libjade_for_testing.Mldsa44));
-    (65, (module Pqc_libjade.Mldsa65), (module Pqc_libjade_for_testing.Mldsa65));
-    (87, (module Pqc_libjade.Mldsa87), (module Pqc_libjade_for_testing.Mldsa87));
+    (44, (module Libjade.Mldsa44), (module Libjade_for_testing.Mldsa44));
+    (65, (module Libjade.Mldsa65), (module Libjade_for_testing.Mldsa65));
+    (87, (module Libjade.Mldsa87), (module Libjade_for_testing.Mldsa87));
   ]
 
 (* Not random: a reproducible byte stream, enough to drive the API. *)
@@ -21,7 +21,7 @@ let stream seed =
         state := (!state * 1103515245) + 12345;
         Char.chr ((!state lsr 16) land 0xff))
 
-let error = Alcotest.testable Pqc_libjade.Ml_dsa.pp_error ( = )
+let error = Alcotest.testable Libjade.Ml_dsa.pp_error ( = )
 let bytes = Alcotest.testable Ohex.pp String.equal
 
 let for_all f () =
@@ -36,7 +36,7 @@ let for_all f () =
 let ok r =
   match r with
   | Ok v -> v
-  | Error e -> Alcotest.failf "%a" Pqc_libjade.Ml_dsa.pp_error e
+  | Error e -> Alcotest.failf "%a" Libjade.Ml_dsa.pp_error e
 
 let flip s i =
   String.mapi (fun j c -> if j = i then Char.chr (Char.code c lxor 1) else c) s
@@ -82,7 +82,7 @@ let lengths _ (module K : S) _ =
     | Ok _ -> Alcotest.failf "%s of %d bytes accepted" what actual
     | Error e ->
         Alcotest.check error what
-          (Pqc_libjade.Ml_dsa.Invalid_length { what; expected; actual })
+          (Libjade.Ml_dsa.Invalid_length { what; expected; actual })
           e
   in
   List.iter
@@ -121,11 +121,11 @@ let contexts _ (module K : S) _ =
     (K.verify ~context:c255 pk ~message s);
   Alcotest.(check (result reject error))
     "256 bytes, sign"
-    (Error (Pqc_libjade.Ml_dsa.Context_too_long 256))
+    (Error (Libjade.Ml_dsa.Context_too_long 256))
     (Result.map ignore (K.sign ~context:c256 ~random:(stream 6) sk ~message));
   Alcotest.(check (result reject error))
     "256 bytes, sign_deterministic"
-    (Error (Pqc_libjade.Ml_dsa.Context_too_long 256))
+    (Error (Libjade.Ml_dsa.Context_too_long 256))
     (Result.map ignore (K.sign_deterministic ~context:c256 sk ~message));
   Alcotest.(check bool)
     "256 bytes, verify" false
@@ -193,7 +193,7 @@ let range_check n _ (module D : DERAND) =
     (Result.is_ok (sign (with_field (2 * eta))));
   Alcotest.(check (result reject error))
     "2 eta + 1 refused"
-    (Error (Pqc_libjade.Ml_dsa.Invalid_encoding "private key"))
+    (Error (Libjade.Ml_dsa.Invalid_encoding "private key"))
     (Result.map ignore (sign (with_field ((2 * eta) + 1))))
 
 let backend_names () =
@@ -208,10 +208,10 @@ let backend_names () =
     names
 
 let derand_lengths () =
-  let module D = Pqc_libjade_for_testing.Mldsa65 in
+  let module D = Libjade_for_testing.Mldsa65 in
   (match D.keygen ~xi:(String.make 31 'a') with
   | Error
-      (Pqc_libjade.Ml_dsa.Invalid_length
+      (Libjade.Ml_dsa.Invalid_length
          { what = "xi"; expected = 32; actual = 31 }) ->
       ()
   | _ -> Alcotest.fail "short xi accepted");
@@ -221,7 +221,7 @@ let derand_lengths () =
 
 let () =
   let tc name f = Alcotest.test_case name `Quick (for_all f) in
-  Alcotest.run "pqc-libjade ML-DSA api"
+  Alcotest.run "libjade ML-DSA api"
     [
       ( "api",
         [

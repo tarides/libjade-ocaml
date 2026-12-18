@@ -1,4 +1,4 @@
-# The libjade files that pqc-libjade vendors, as paths in the upstream tree.
+# The libjade files that this binding vendors, as paths in the upstream tree.
 # Sourced by vendor-libjade.sh and check-provenance.sh.
 LIBJADE_FILES="
 LICENSE

@@ -5,7 +5,7 @@
 # Usage: scripts/bench.sh [--human]
 #
 # Run it in the switch to measure, e.g.
-#   opam exec --switch=pqc-bench -- scripts/bench.sh --human
+#   opam exec --switch=libjade-bench -- scripts/bench.sh --human
 # Libraries missing from that switch are skipped.
 #
 # Environment, as in libjade's bench/Makefile:
@@ -125,27 +125,27 @@ stamp() { echo "/* $(cat "$shims/$1" | sha256sum | cut -c1-16) */"; }
 rm -f "$libs"/*.so
 pins=""
 
-# pqc-libjade: this repository's stubs, libjade's own adapters.
+# libjade: this repository's stubs, libjade's own adapters.
 log "building libjade-c"
-rm -rf "$trees/pqc-libjade"
-mkdir -p "$trees/pqc-libjade"
+rm -rf "$trees/libjade"
+mkdir -p "$trees/libjade"
 (cd "$root" && tar cf - --exclude=_build dune-project src) |
-  (cd "$trees/pqc-libjade" && tar xf -)
-stub=src/libjade/pqc_libjade_stubs.c
+  (cd "$trees/libjade" && tar xf -)
+stub=src/libjade/libjade_stubs.c
 for n in 512 768 1024; do
-  o=$(stub_obj pqc-libjade $stub "$(stamp kem_shim.c)" \
+  o=$(stub_obj libjade $stub "$(stamp kem_shim.c)" \
         "#define JASMIN_KEM_NS jade_kem_mlkem_mlkem${n}_amd64_avx2" \
         "#include \"$shims/kem_shim.c\"")
   cp -f "$o" "$work/shim.o"
-  asm=$(obj pqc-libjade src/libjade/jade_mlkem$n.o)
+  asm=$(obj libjade src/libjade/jade_mlkem$n.o)
   so "$CC" "libjade-c_mlkem$n" "$work/shim.o" "$asm"
 done
 for n in 44 65 87; do
-  o=$(stub_obj pqc-libjade $stub "$(stamp sig_shim.c)" \
+  o=$(stub_obj libjade $stub "$(stamp sig_shim.c)" \
         "#define JASMIN_SIG_NS ml_dsa_$n" \
         "#include \"$shims/sig_shim.c\"")
   cp -f "$o" "$work/shim.o"
-  asm=$(obj pqc-libjade src/libjade/jade_mldsa$n.o)
+  asm=$(obj libjade src/libjade/jade_mldsa$n.o)
   so "$CC" "libjade-c_mldsa$n" "$work/shim.o" "$asm"
 done
 
@@ -233,7 +233,7 @@ else turbo=unknown; fi
   echo "c++=$("$CXX" --version | head -1)"
   echo "ocaml=$(ocamlopt -version)"
   echo "switch=$(basename "$OPAM_SWITCH_PREFIX")"
-  echo "pqc-libjade=$(git -C "$root" describe --always --dirty)"
+  echo "libjade-ocaml=$(git -C "$root" describe --always --dirty)"
   echo "libjade=$commit"
   for p in $pins; do echo "$p"; done
   for p in mlkem mldsa; do

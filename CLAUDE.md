@@ -4,27 +4,29 @@ Guidance for working in this repository.
 
 ## What this is
 
-`libjade-ocaml` (github.com/tarides/libjade-ocaml, formerly
-`tarides/pqc-ocaml`): the OCaml binding of Formosa Crypto's libjade
-(verified post-quantum cryptography for x86-64), held to one standard: an
-explicitly documented trusted base. ML-KEM and ML-DSA are done; SLH-DSA comes
-once libjade merges it. Other implementations (mlkem-native,
-mldsa-native) are out of scope. The design and its phases are in the Claude
-Docs document "Verified post-quantum bindings for OCaml"
-(https://claude.ai/artifact/BdHmWJ2GN2TUXuucjWYcTo); read it before design work.
+`libjade-ocaml` (github.com/tarides/libjade-ocaml): the OCaml binding of
+Formosa Crypto's libjade (verified post-quantum cryptography for x86-64), held
+to one standard: an explicitly documented trusted base. ML-KEM and ML-DSA are
+done; SLH-DSA comes once libjade merges it. Other implementations
+(mlkem-native, mldsa-native) are out of scope. The design and its phases are
+in the Claude Docs document "Verified post-quantum bindings for OCaml"
+(https://claude.ai/artifact/BdHmWJ2GN2TUXuucjWYcTo); read it before design
+work.
 
-One opam package, `pqc-libjade` (`src/libjade/`, x86-64 only; the name is
-provisional until the rename): libjade's ML-KEM-512/768/1024 and
-ML-DSA-44/65/87 `avx2`/`sct` assembly.
+One opam package, `libjade` (`src/libjade/`, x86-64 only; top-level module
+`Libjade`), named after the upstream it binds, as hacl-star is: Formosa's
+libjade's ML-KEM-512/768/1024 and ML-DSA-44/65/87 `avx2`/`sct` assembly. In
+prose, "libjade" alone means the upstream library; the binding is "the
+`libjade` package" or `Libjade`.
 
 - Names and output orders follow FIPS 203 and FIPS 204 strictly (README,
   "Design decisions"): `shared_secret_key`, `generate` returning `(ek, dk)`
   and `(pk, sk)`, `encapsulate` returning `(k, c)`; ML-DSA keys are
   `public_key`/`private_key`. Otherwise the interfaces follow ocaml-pq's
   `mlkem` and `mldsa`, plus `backend` and `available`.
-- `Pqc_libjade.Ml_kem.S` differs from `mlkem` (`Mlkem.Mlkem768`) only by
+- `Libjade.Ml_kem.S` differs from `mlkem` (`Mlkem.Mlkem768`) only by
   those names and orders, and by its error type, which has the same
-  constructors but is distinct; `Pqc_libjade.Ml_dsa.S` differs from `mldsa`
+  constructors but is distinct; `Libjade.Ml_dsa.S` differs from `mldsa`
   (`Mldsa.Mldsa65`) by them and by what libjade imposes: private keys from
   their 32-byte seed only (libjade cannot derive the public key of an
   expanded key, nor check one), `private_key_to_seed : private_key ->
@@ -36,23 +38,23 @@ ML-DSA-44/65/87 `avx2`/`sct` assembly.
 
 Libraries:
 
-- `pqc-libjade` (`pqc_libjade.ml(i)`, `ml_kem.ml`, `ml_dsa.ml`, `raw*.ml`,
+- `libjade` (`libjade.ml(i)`, `ml_kem.ml`, `ml_dsa.ml`, `raw*.ml`,
   `kem.ml`, `derand.ml`, `raw_dsa*.ml`, `dsa.ml`, `dsa_derand.ml`,
-  `cpu.ml`, the C stubs and the assembly): `Pqc_libjade.Ml_kem`,
-  `Pqc_libjade.Ml_dsa`, `Pqc_libjade.Mlkem512/768/1024`,
-  `Pqc_libjade.Mldsa44/65/87`, and the undocumented
-  `Pqc_libjade.For_testing` (the `DERAND` modules). The main module applies
+  `cpu.ml`, the C stubs and the assembly): `Libjade.Ml_kem`,
+  `Libjade.Ml_dsa`, `Libjade.Mlkem512/768/1024`,
+  `Libjade.Mldsa44/65/87`, and the undocumented
+  `Libjade.For_testing` (the `DERAND` modules). The main module applies
   the functors; the functors, the externals and `Cpu` are `private_modules`,
   so no other library, test or benchmark can call libjade past the length
   checks (`test/ct/test_ct.ml` declares the three raw ML-DSA `sign`
   externals it needs itself);
-- `pqc-libjade.for_testing` (`Pqc_libjade_for_testing.*`, `DERAND`), which
-  re-exports `Pqc_libjade.For_testing`.
+- `libjade.for_testing` (`Libjade_for_testing.*`, `DERAND`), which
+  re-exports `Libjade.For_testing`.
 
 `bench/` (not in the package) times this library, ocaml-pq, nox-crypto-pq
 and ocaml-mldsa-native with the method and inputs of libjade's
 `bench/bench.c`, and each binding against its own C code run by that
-`bench.c`; the libraries other than ocaml-pq live in the `pqc-bench` switch
+`bench.c`; the libraries other than ocaml-pq live in the `libjade-bench` switch
 (bench/README.md), never in the default one.
 
 ## Build and test
@@ -68,12 +70,12 @@ opam exec -- scripts/check-ct-mldsa.sh   # ML-DSA signing, up to libjade's decla
 scripts/check-provenance.sh           # vendored files = pinned libjade commit
 opam exec -- scripts/check-provenance.sh --rebuild   # + recompile with jasminc 2026.09.0
 scripts/fetch-vectors.sh --check      # test vectors = recorded SHA-256
-opam exec --switch=pqc-bench -- scripts/bench.sh --human   # benchmarks, bench/README.md
-opam lint pqc-libjade.opam
+opam exec --switch=libjade-bench -- scripts/bench.sh --human   # benchmarks, bench/README.md
+opam lint libjade.opam
 ```
 
-`pqc-libjade.opam` is generated from `dune-project`; edit that (and
-`pqc-libjade.opam.template` for `available`), never the `.opam` file.
+`libjade.opam` is generated from `dune-project`; edit that (and
+`libjade.opam.template` for `available`), never the `.opam` file.
 Test dependencies: alcotest, yojson, ohex, mirage-crypto-rng, mlkem, mldsa;
 the `@memcheck`/`@ct` aliases need Valgrind; `--rebuild` needs `jasmin`
 2026.09.0; `check-ct-mldsa.sh` needs both.
@@ -97,7 +99,7 @@ the `@memcheck`/`@ct` aliases need Valgrind; `--rebuild` needs `jasmin`
   allocates, raises or calls back, and returns libjade's int. Every length is
   checked in OCaml before the call, and every function that runs libjade calls
   `Cpu.guard` first. Every stub that runs libjade probes the stack first
-  (`PQC_LIBJADE_STACK_<set>` in the stubs: the largest frame of the set,
+  (`LIBJADE_STACK_<set>` in the stubs: the largest frame of the set,
   read from the `.s` files, plus 4 KiB), so that a stack too small faults on
   its guard page instead of being written past; a re-pin re-reads the
   frames.
@@ -131,8 +133,8 @@ the `@memcheck`/`@ct` aliases need Valgrind; `--rebuild` needs `jasmin`
 - The vendored assembly uses AVX2, BMI1 (`andn`, `tzcnt`), BMI2 (`pext`,
   `rorx`, `shrx`) and POPCNT; `Cpu.ok` checks all of them plus OS-enabled AVX
   state (XCR0).
-- Solo5 never enables AVX for its guests, so `pqc-libjade` cannot run on
-  MirageOS/Solo5.
+- Solo5 never enables AVX for its guests, so the `libjade` package cannot
+  run on MirageOS/Solo5.
 - libjade proves functional correctness of keypair, enc and dec (including
   their input checks), but only the safety of the standalone `check_pk` and
   `check_sk`.

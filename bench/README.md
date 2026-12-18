@@ -11,7 +11,7 @@ between a binding and its C baseline is what OCaml adds.
 
 | OCaml backend | what it runs | C baseline | ML-KEM 512/768/1024 | ML-DSA 44 | ML-DSA 65/87 |
 | --- | --- | --- | --- | --- | --- |
-| `pqc-libjade` (this repository) | libjade's avx2 assembly | `libjade-c` | yes | yes | yes |
+| `libjade` (this repository) | libjade's avx2 assembly | `libjade-c` | yes | yes | yes |
 | `ocaml-pq` (opam `mlkem`, `mldsa`) | pure OCaml | none | yes | yes | yes |
 | `nox-crypto-pq` ([ocaml-crypto](https://tangled.org/gazagnaire.org/ocaml-crypto)) | libcrux's C++ extraction: ML-KEM portable, ML-DSA AVX2 | `libcrux-c` | yes | no | yes |
 | `ocaml-mldsa-native` ([Nitrokey](https://github.com/Nitrokey/ocaml-mldsa-native)) | mldsa-native's C, AVX2 backend | `mldsa-native-c` | no | yes | yes |
@@ -45,7 +45,7 @@ the binding's C stubs do and without the OCaml values:
 
 - `libjade-c`: libjade's own jasmin adapters (`kem_shim.c`, `sig_shim.c`)
   over the assembly in `src/libjade/vendor/`, which is what
-  `pqc_libjade_stubs.c` calls;
+  `libjade_stubs.c` calls;
 - `mldsa-native-c`: `native/mldsa_native_shim.c`, the calls of
   ocaml-mldsa-native's `mldsa_stubs.c` (its single translation unit, its
   configuration), with its own `mldsa_native_asm.o`;
@@ -70,7 +70,7 @@ and anything else the binding does in OCaml (for nox-crypto-pq, its
 
 ## Running
 
-The default switch can run `pqc-libjade`, `libjade-c` and, with `mlkem` and
+The default switch can run `libjade`, `libjade-c` and, with `mlkem` and
 `mldsa` installed, `ocaml-pq`. The other two need their packages, which are
 not in opam-repository: nox-crypto-pq comes from an overlay repository whose
 590 packages include some that also exist in opam-repository (`cstruct`,
@@ -78,19 +78,19 @@ not in opam-repository: nox-crypto-pq comes from an overlay repository whose
 recorded commits (the C baselines are built from the pinned sources):
 
 ```
-opam switch create pqc-bench ocaml-base-compiler.5.5.2 --no-switch \
+opam switch create libjade-bench ocaml-base-compiler.5.5.2 --no-switch \
   --repositories=default,samoht=https://tangled.org/gazagnaire.org/opam-overlay.git
-opam pin add --switch=pqc-bench -n -y mldsa-native \
+opam pin add --switch=libjade-bench -n -y mldsa-native \
   'git+https://github.com/Nitrokey/ocaml-mldsa-native#92010b683a10eb1c5ed7eae57716bb41d049a0a3'
 for p in nox-crypto nox-crypto-rng nox-crypto-pq; do
-  opam pin add --switch=pqc-bench -n -y $p \
+  opam pin add --switch=libjade-bench -n -y $p \
     'git+https://tangled.org/gazagnaire.org/ocaml-crypto#8d70c252bb8267ae8c11d6c82f39e89cb3328dd9'
 done
-opam pin add --switch=pqc-bench -n -y secret \
+opam pin add --switch=libjade-bench -n -y secret \
   'git+https://tangled.org/gazagnaire.org/ocaml-secret#9e9dedc1b6729c9c737692d325deb81a5ab34cf5'
-opam pin add --switch=pqc-bench -n -y hash \
+opam pin add --switch=libjade-bench -n -y hash \
   'git+https://tangled.org/gazagnaire.org/ocaml-hash#42ad7a1dec096e37f79bdbd756bfe7ebe464ec96'
-opam install --switch=pqc-bench -y dune mlkem.0.2.1 mldsa.0.2.1 mldsa-native nox-crypto-pq
+opam install --switch=libjade-bench -y dune mlkem.0.2.1 mldsa.0.2.1 mldsa-native nox-crypto-pq
 ```
 
 `hash` itself pins `bytesrw` to a fork at a fixed commit (its
@@ -103,7 +103,7 @@ memory on it at -O3.
 Then, from the repository root:
 
 ```
-opam exec --switch=pqc-bench -- scripts/bench.sh --human
+opam exec --switch=libjade-bench -- scripts/bench.sh --human
 ```
 
 `REPS`, `BENCH_ITERS`, `SCHEMES` and `CPU` change the defaults (see the

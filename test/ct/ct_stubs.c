@@ -14,12 +14,12 @@
 #define VALGRIND_MAKE_MEM_DEFINED(addr, len) ((void)(addr), (void)(len))
 #endif
 
-value pqc_ct_secret(value s, value off, value len) {
+value libjade_ct_secret(value s, value off, value len) {
   VALGRIND_MAKE_MEM_UNDEFINED(Bytes_val(s) + Long_val(off), Long_val(len));
   return Val_unit;
 }
 
-value pqc_ct_public(value s) {
+value libjade_ct_public(value s) {
   VALGRIND_MAKE_MEM_DEFINED(Bytes_val(s), caml_string_length(s));
   return Val_unit;
 }

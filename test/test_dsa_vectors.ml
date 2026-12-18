@@ -1,15 +1,15 @@
-(* Known-answer tests for pqc-libjade's ML-DSA, from external oracles only:
+(* Known-answer tests for libjade's ML-DSA, from external oracles only:
    NIST ACVP and C2SP Wycheproof (see vectors/REVISIONS). Every check goes
-   through the OCaml API: the public modules (Pqc_libjade.Ml_dsa.S) or the
-   deterministic ones of pqc-libjade.for_testing (Pqc_libjade.Ml_dsa.DERAND).
+   through the OCaml API: the public modules (Libjade.Ml_dsa.S) or the
+   deterministic ones of libjade.for_testing (Libjade.Ml_dsa.DERAND).
 
    libjade provides pure ML-DSA through ML-DSA.Sign and ML-DSA.Verify only.
    The ACVP groups for the internal interface, external mu and HashML-DSA, and
    the Wycheproof cases that give only mu, have no entry point to test: they
    are skipped, and counted, so that a change in the files shows. *)
 
-module type S = Pqc_libjade.Ml_dsa.S
-module type DERAND = Pqc_libjade.Ml_dsa.DERAND
+module type S = Libjade.Ml_dsa.S
+module type DERAND = Libjade.Ml_dsa.DERAND
 
 type set = { n : int; dsa : (module S); derand : (module DERAND) }
 
@@ -17,18 +17,18 @@ let sets =
   [
     {
       n = 44;
-      dsa = (module Pqc_libjade.Mldsa44);
-      derand = (module Pqc_libjade_for_testing.Mldsa44);
+      dsa = (module Libjade.Mldsa44);
+      derand = (module Libjade_for_testing.Mldsa44);
     };
     {
       n = 65;
-      dsa = (module Pqc_libjade.Mldsa65);
-      derand = (module Pqc_libjade_for_testing.Mldsa65);
+      dsa = (module Libjade.Mldsa65);
+      derand = (module Libjade_for_testing.Mldsa65);
     };
     {
       n = 87;
-      dsa = (module Pqc_libjade.Mldsa87);
-      derand = (module Pqc_libjade_for_testing.Mldsa87);
+      dsa = (module Libjade.Mldsa87);
+      derand = (module Libjade_for_testing.Mldsa87);
     };
   ]
 
@@ -38,11 +38,11 @@ let set_of_name name =
 let hex = Ohex.decode
 let bytes = Alcotest.testable Ohex.pp String.equal
 let check_bytes msg expected actual = Alcotest.check bytes msg expected actual
-let error = Alcotest.testable Pqc_libjade.Ml_dsa.pp_error ( = )
+let error = Alcotest.testable Libjade.Ml_dsa.pp_error ( = )
 
 let ok msg = function
   | Ok v -> v
-  | Error e -> Alcotest.failf "%s: %a" msg Pqc_libjade.Ml_dsa.pp_error e
+  | Error e -> Alcotest.failf "%s: %a" msg Libjade.Ml_dsa.pp_error e
 
 let zeros = String.make 32 '\000'
 
@@ -185,7 +185,7 @@ let wp_sign_seed s g ~valid t =
       Alcotest.(check bool) "bad seed length is invalid" false valid;
       Alcotest.(check bool) "flagged" true (flag "IncorrectPrivateKeyLength" t);
       true
-  | Error e -> Alcotest.failf "of_seed: %a" Pqc_libjade.Ml_dsa.pp_error e
+  | Error e -> Alcotest.failf "of_seed: %a" Libjade.Ml_dsa.pp_error e
   | Ok key -> (
       check_bytes "pk" (field "publicKey" g)
         K.(public_key_to_octets (public_key_of_private_key key));
@@ -246,7 +246,7 @@ let wp_verify s g ~valid t =
 
 let () =
   let tc name f = Alcotest.test_case name `Quick f in
-  Alcotest.run "pqc-libjade ML-DSA vectors"
+  Alcotest.run "libjade ML-DSA vectors"
     [
       ( "acvp",
         [

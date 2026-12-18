@@ -1,5 +1,5 @@
 ; Benchmarks (see README.md and scripts/bench.sh). Not part of the
-; pqc-libjade package: no stanza here has a package or a public name, and
+; libjade package: no stanza here has a package or a public name, and
 ; nothing here is attached to runtest.
 ;
 ; One executable per OCaml library: ocaml-pq's mldsa and Nitrokey's
@@ -22,7 +22,7 @@
  (modules bench_libjade)
  (enabled_if
   (= %{architecture} amd64))
- (libraries bench_common pqc-libjade))
+ (libraries bench_common libjade))
 
 (executable
  (name bench_ocaml_pq)

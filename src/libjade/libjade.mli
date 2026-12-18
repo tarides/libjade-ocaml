@@ -93,7 +93,7 @@ module Mldsa87 : Ml_dsa.S
 
 (**/**)
 
-(* The deterministic entry points, for pqc-libjade.for_testing, which
+(* The deterministic entry points, for libjade.for_testing, which
    re-exports them; not for applications. *)
 module For_testing : sig
   module Mlkem512 : Ml_kem.DERAND

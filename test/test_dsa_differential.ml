@@ -1,12 +1,12 @@
-(* pqc-libjade against ocaml-pq's mldsa, an independent pure-OCaml
+(* libjade against ocaml-pq's mldsa, an independent pure-OCaml
    implementation: on the same seeds, randomness, messages and contexts, both
    must produce byte-identical keys and signatures, accept each other's
    signatures, give the same verdict on altered signatures and messages, and
    both refuse a context of 256 bytes. mldsa names the keys signing_key and
-   verification_key where pqc-libjade uses the private_key and public_key of
+   verification_key where libjade uses the private_key and public_key of
    FIPS 204. *)
 
-module type S = Pqc_libjade.Ml_dsa.S
+module type S = Libjade.Ml_dsa.S
 
 (* The part of mldsa's interface used here. *)
 module type OTHER = sig
@@ -138,12 +138,12 @@ module Compare (A : S) (B : OTHER) = struct
       (verdict_b (B.verification_key_of_signing_key skb) ~context ~message s)
 end
 
-module C44 = Compare (Pqc_libjade.Mldsa44) (Mldsa.Mldsa44)
-module C65 = Compare (Pqc_libjade.Mldsa65) (Mldsa.Mldsa65)
-module C87 = Compare (Pqc_libjade.Mldsa87) (Mldsa.Mldsa87)
+module C44 = Compare (Libjade.Mldsa44) (Mldsa.Mldsa44)
+module C65 = Compare (Libjade.Mldsa65) (Mldsa.Mldsa65)
+module C87 = Compare (Libjade.Mldsa87) (Mldsa.Mldsa87)
 
 let () =
-  Alcotest.run "pqc-libjade vs mldsa"
+  Alcotest.run "libjade vs mldsa"
     [
       ( "differential",
         [

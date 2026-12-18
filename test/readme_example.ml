@@ -4,14 +4,14 @@ let () =
   Mirage_crypto_rng_unix.use_default ();
   (* random n must return n cryptographically secure random bytes *)
   let random n = Mirage_crypto_rng.generate n in
-  let module K = Pqc_libjade.Mlkem768 in
+  let module K = Libjade.Mlkem768 in
   assert (K.available ());
   let ek, dk = K.generate ~random () in
   let k, c = K.encapsulate ~random ek in
   assert (
     K.shared_secret_key_to_octets k
     = K.shared_secret_key_to_octets (K.decapsulate dk c));
-  let module S = Pqc_libjade.Mldsa65 in
+  let module S = Libjade.Mldsa65 in
   let pk, sk = S.generate ~random () in
   let message = "hello" and context = "example" in
   match S.sign ~context ~random sk ~message with

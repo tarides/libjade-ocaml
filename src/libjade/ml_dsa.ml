@@ -29,11 +29,11 @@
     the context, the public key and the signature as public. These modules do
     not protect a confidential message or a signature used as a bearer token
     (FIPS 204, Section 3.6.3). Signing and verification hash the whole message
-    in one call that holds the OCaml runtime (see {!Pqc_libjade}).
+    in one call that holds the OCaml runtime (see {!Libjade}).
 
     {!DERAND} holds the deterministic, expanded-key entry points. It is for
     known-answer tests and for stating proofs, not for protocols: only the
-    [pqc-libjade.for_testing] library documents modules of this type. *)
+    [libjade.for_testing] library documents modules of this type. *)
 
 type error =
   | Invalid_length of { what : string; expected : int; actual : int }

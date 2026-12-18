@@ -1,6 +1,6 @@
-(* pqc-libjade, through its public interface. *)
+(* libjade, through its public interface. *)
 
-module Kem (M : Pqc_libjade.Ml_kem.S) = struct
+module Kem (M : Libjade.Ml_kem.S) = struct
   type seed = string
   type coins = int -> string
   type keypair = (M.decapsulation_key, M.error) result
@@ -24,7 +24,7 @@ module Kem (M : Pqc_libjade.Ml_kem.S) = struct
   let ss_octets = M.shared_secret_key_to_octets
 end
 
-module Sig (M : Pqc_libjade.Ml_dsa.S) = struct
+module Sig (M : Libjade.Ml_dsa.S) = struct
   type seed = string
   type rnd = int -> string
   type keygen = (M.private_key, M.error) result
@@ -47,12 +47,12 @@ end
 
 let () =
   let open Bench_common in
-  main ~backend:"pqc-libjade"
+  main ~backend:"libjade"
     [
-      ("ML-KEM-512", Kem (module Kem (Pqc_libjade.Mlkem512)));
-      ("ML-KEM-768", Kem (module Kem (Pqc_libjade.Mlkem768)));
-      ("ML-KEM-1024", Kem (module Kem (Pqc_libjade.Mlkem1024)));
-      ("ML-DSA-44", Sig (module Sig (Pqc_libjade.Mldsa44)));
-      ("ML-DSA-65", Sig (module Sig (Pqc_libjade.Mldsa65)));
-      ("ML-DSA-87", Sig (module Sig (Pqc_libjade.Mldsa87)));
+      ("ML-KEM-512", Kem (module Kem (Libjade.Mlkem512)));
+      ("ML-KEM-768", Kem (module Kem (Libjade.Mlkem768)));
+      ("ML-KEM-1024", Kem (module Kem (Libjade.Mlkem1024)));
+      ("ML-DSA-44", Sig (module Sig (Libjade.Mldsa44)));
+      ("ML-DSA-65", Sig (module Sig (Libjade.Mldsa65)));
+      ("ML-DSA-87", Sig (module Sig (Libjade.Mldsa87)));
     ]

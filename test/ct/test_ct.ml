@@ -21,16 +21,16 @@
    there: scripts/check-ct-mldsa.sh, not @ct, runs these and checks that every
    report is at one of those declassifications. *)
 
-external secret : bytes -> int -> int -> unit = "pqc_ct_secret" [@@noalloc]
-external public : string -> unit = "pqc_ct_public" [@@noalloc]
+external secret : bytes -> int -> int -> unit = "libjade_ct_secret" [@@noalloc]
+external public : string -> unit = "libjade_ct_public" [@@noalloc]
 
-module type DERAND = Pqc_libjade.Ml_kem.DERAND
+module type DERAND = Libjade.Ml_kem.DERAND
 
 let sets : (int * (module DERAND)) list =
   [
-    (512, (module Pqc_libjade_for_testing.Mlkem512));
-    (768, (module Pqc_libjade_for_testing.Mlkem768));
-    (1024, (module Pqc_libjade_for_testing.Mlkem1024));
+    (512, (module Libjade_for_testing.Mlkem512));
+    (768, (module Libjade_for_testing.Mlkem768));
+    (1024, (module Libjade_for_testing.Mlkem1024));
   ]
 
 let bytes_of n c = String.make n c
@@ -79,22 +79,22 @@ let run k (module D : DERAND) =
   check "implicit rejection" rejected
     (get (D.decapsulate ~expanded_decapsulation_key:secret_dk ~ciphertext:bad))
 
-module type DSA = Pqc_libjade.Ml_dsa.DERAND
+module type DSA = Libjade.Ml_dsa.DERAND
 
 (* libjade's sign itself, unchecked, as Raw_dsa<n>.sign declares it inside
-   pqc-libjade, where it is private: the branch on its result must
+   libjade, where it is private: the branch on its result must
    be in this file (see run_dsa). Its arguments come from D.keygen and are
    well-formed. *)
 external sign44 : bytes -> string -> string -> string -> string -> int
-  = "pqc_libjade_mldsa44_sign"
+  = "libjade_mldsa44_sign"
 [@@noalloc]
 
 external sign65 : bytes -> string -> string -> string -> string -> int
-  = "pqc_libjade_mldsa65_sign"
+  = "libjade_mldsa65_sign"
 [@@noalloc]
 
 external sign87 : bytes -> string -> string -> string -> string -> int
-  = "pqc_libjade_mldsa87_sign"
+  = "libjade_mldsa87_sign"
 [@@noalloc]
 
 (* ML-DSA signing: K (bytes 32-63), s1 and s2 (from byte 128, l + k packed
@@ -122,17 +122,17 @@ let () =
   (match Sys.argv with
   | [| _; "mldsa44" |] ->
       run_dsa ~poly:96 ~polys:8 ~raw_sign:sign44
-        (module Pqc_libjade_for_testing.Mldsa44);
+        (module Libjade_for_testing.Mldsa44);
       print_endline "ML-DSA-44: signing ran";
       exit 0
   | [| _; "mldsa65" |] ->
       run_dsa ~poly:128 ~polys:11 ~raw_sign:sign65
-        (module Pqc_libjade_for_testing.Mldsa65);
+        (module Libjade_for_testing.Mldsa65);
       print_endline "ML-DSA-65: signing ran";
       exit 0
   | [| _; "mldsa87" |] ->
       run_dsa ~poly:96 ~polys:15 ~raw_sign:sign87
-        (module Pqc_libjade_for_testing.Mldsa87);
+        (module Libjade_for_testing.Mldsa87);
       print_endline "ML-DSA-87: signing ran";
       exit 0
   | _ -> ());

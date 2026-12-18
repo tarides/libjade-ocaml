@@ -12,13 +12,13 @@ let private_key_size = 4032
 let signature_size = 3309
 
 external keygen : bytes -> bytes -> string -> int
-  = "pqc_libjade_mldsa65_keygen"
+  = "libjade_mldsa65_keygen"
 [@@noalloc]
 
 external sign : bytes -> string -> string -> string -> string -> int
-  = "pqc_libjade_mldsa65_sign"
+  = "libjade_mldsa65_sign"
 [@@noalloc]
 
 external verify : string -> string -> string -> string -> int
-  = "pqc_libjade_mldsa65_verify"
+  = "libjade_mldsa65_verify"
 [@@noalloc]

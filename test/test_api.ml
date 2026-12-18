@@ -3,7 +3,7 @@
    conformance, through the adapter of README.md, to the ML-KEM interface
    that hpke consumes. *)
 
-module type S = Pqc_libjade.Ml_kem.S
+module type S = Libjade.Ml_kem.S
 
 (* hpke's MLKEM module type, copied from ocaml-hpke (lib/hpke.ml, ISC licence,
    (c) its contributors), so that drifting from it fails to compile. *)
@@ -39,7 +39,7 @@ end
 
 (* The adapter of README.md: mlkem's names and output order, which hpke
    expects, from FIPS 203's. *)
-module Mlkem_names (K : Pqc_libjade.Ml_kem.S) = struct
+module Mlkem_names (K : Libjade.Ml_kem.S) = struct
   include K
   type shared_secret = K.shared_secret_key
   let shared_secret_to_octets = K.shared_secret_key_to_octets
@@ -48,15 +48,15 @@ end
 
 (* Applied as hpke applies its Mlkem_kem functor. *)
 module Hpke_accepts (_ : HPKE_MLKEM) = struct end
-module _ = Hpke_accepts (Mlkem_names (Pqc_libjade.Mlkem512))
-module _ = Hpke_accepts (Mlkem_names (Pqc_libjade.Mlkem768))
-module _ = Hpke_accepts (Mlkem_names (Pqc_libjade.Mlkem1024))
+module _ = Hpke_accepts (Mlkem_names (Libjade.Mlkem512))
+module _ = Hpke_accepts (Mlkem_names (Libjade.Mlkem768))
+module _ = Hpke_accepts (Mlkem_names (Libjade.Mlkem1024))
 
 let sets : (int * (module S)) list =
   [
-    (512, (module Pqc_libjade.Mlkem512));
-    (768, (module Pqc_libjade.Mlkem768));
-    (1024, (module Pqc_libjade.Mlkem1024));
+    (512, (module Libjade.Mlkem512));
+    (768, (module Libjade.Mlkem768));
+    (1024, (module Libjade.Mlkem1024));
   ]
 
 (* Not random: a reproducible byte stream, enough to drive the API. *)
@@ -67,7 +67,7 @@ let stream seed =
         state := (!state * 1103515245) + 12345;
         Char.chr ((!state lsr 16) land 0xff))
 
-let error = Alcotest.testable Pqc_libjade.Ml_kem.pp_error ( = )
+let error = Alcotest.testable Libjade.Ml_kem.pp_error ( = )
 let bytes = Alcotest.testable Ohex.pp String.equal
 
 let for_all f () =
@@ -122,7 +122,7 @@ let lengths _ (module K : S) =
     | Ok _ -> Alcotest.failf "%s of %d bytes accepted" what actual
     | Error e ->
         Alcotest.check error what
-          (Pqc_libjade.Ml_kem.Invalid_length { what; expected; actual })
+          (Libjade.Ml_kem.Invalid_length { what; expected; actual })
           e
   in
   List.iter
@@ -174,17 +174,17 @@ let backend_names () =
     names
 
 let derand_lengths () =
-  let module D = Pqc_libjade_for_testing.Mlkem768 in
+  let module D = Libjade_for_testing.Mlkem768 in
   match D.keygen ~d:(String.make 31 'a') ~z:(String.make 32 'a') with
   | Error
-      (Pqc_libjade.Ml_kem.Invalid_length
+      (Libjade.Ml_kem.Invalid_length
          { what = "d"; expected = 32; actual = 31 }) ->
       ()
   | _ -> Alcotest.fail "short d accepted"
 
 let () =
   let tc name f = Alcotest.test_case name `Quick (for_all f) in
-  Alcotest.run "pqc-libjade api"
+  Alcotest.run "libjade api"
     [
       ( "api",
         [

@@ -14,7 +14,7 @@
 
     {!DERAND} holds the deterministic, expanded-key entry points of FIPS 203.
     It is for known-answer tests and for stating proofs, not for protocols:
-    only the [pqc-libjade.for_testing] library documents modules of this
+    only the [libjade.for_testing] library documents modules of this
     type. *)
 
 type error =

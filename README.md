@@ -4,19 +4,19 @@ OCaml bindings to [libjade](https://github.com/formosa-crypto/formosa-libjade),
 Formosa Crypto's verified post-quantum cryptography for x86-64, with every
 unproved component written down.
 
-`pqc-libjade` provides ML-KEM-512, -768 and -1024 (FIPS 203) and ML-DSA-44,
--65 and -87 (FIPS 204) from libjade's assembly. It is compiled from Jasmin
-code proved in EasyCrypt to be memory safe and, for key generation,
-encapsulation, decapsulation, signing and verification, functionally correct
-against the standards (the standalone ML-KEM key checks and the exported
-ML-DSA functions are outside the correctness proofs, and the compilation to
-assembly is covered by the Jasmin compiler's Rocq proof only in part), and
-checked by `jasmin-ct` to be constant time up to the declassifications
-libjade lists. The assembly is vendored unmodified from a pinned commit
-(`src/libjade/VENDOR.md`).
+The opam package `libjade` (module `Libjade`) provides ML-KEM-512, -768 and
+-1024 (FIPS 203) and ML-DSA-44, -65 and -87 (FIPS 204) from libjade's
+assembly. It is compiled from Jasmin code proved in EasyCrypt to be memory
+safe and, for key generation, encapsulation, decapsulation, signing and
+verification, functionally correct against the standards (the standalone
+ML-KEM key checks and the exported ML-DSA functions are outside the
+correctness proofs, and the compilation to assembly is covered by the Jasmin
+compiler's Rocq proof only in part), and checked by `jasmin-ct` to be constant
+time up to the declassifications libjade lists. The assembly is vendored
+unmodified from a pinned commit (`src/libjade/VENDOR.md`).
 
-Each ML-KEM module has type `Pqc_libjade.Ml_kem.S` and each ML-DSA module
-`Pqc_libjade.Ml_dsa.S`. Both name things as FIPS 203 and FIPS 204 do (see
+Each ML-KEM module has type `Libjade.Ml_kem.S` and each ML-DSA module
+`Libjade.Ml_dsa.S`. Both name things as FIPS 203 and FIPS 204 do (see
 [Design decisions](#design-decisions)) and otherwise follow the opam packages
 [`mlkem` and `mldsa`](https://github.com/thevilledev/ocaml-pq), plus
 `backend` and `available`.
@@ -35,8 +35,6 @@ register. Nothing in this repository is proved yet. Still to come:
 - SLH-DSA (FIPS 205), once libjade merges it;
 - a Rocq specification of FIPS 203 (`Spec.v`) and proofs of the stubs against it.
 
-The package name, `pqc-libjade`, is provisional.
-
 ## Use
 
 ```ocaml
@@ -44,14 +42,14 @@ let () =
   Mirage_crypto_rng_unix.use_default ();
   (* random n must return n cryptographically secure random bytes *)
   let random n = Mirage_crypto_rng.generate n in
-  let module K = Pqc_libjade.Mlkem768 in
+  let module K = Libjade.Mlkem768 in
   assert (K.available ());
   let ek, dk = K.generate ~random () in
   let k, c = K.encapsulate ~random ek in
   assert (
     K.shared_secret_key_to_octets k
     = K.shared_secret_key_to_octets (K.decapsulate dk c));
-  let module S = Pqc_libjade.Mldsa65 in
+  let module S = Libjade.Mldsa65 in
   let pk, sk = S.generate ~random () in
   let message = "hello" and context = "example" in
   match S.sign ~context ~random sk ~message with
@@ -61,12 +59,12 @@ let () =
 
 (`test/readme_example.ml` is this example, compiled and run by `dune runtest`.)
 
-`pqc-libjade` needs x86-64 with AVX2, BMI1, BMI2 and POPCNT, and an operating
+The package needs x86-64 with AVX2, BMI1, BMI2 and POPCNT, and an operating
 system that enables AVX state; `available ()` says whether it can run. It does
 not run on MirageOS/Solo5, which does not enable AVX for its guests.
 
 libjade needs large stacks: up to 165 KiB to sign with ML-DSA-87, 96 KiB to
-verify, 24 KiB for ML-KEM (the table is in `Pqc_libjade`'s documentation).
+verify, 24 KiB for ML-KEM (the table is in `Libjade`'s documentation).
 Call it on a thread whose stack is larger than that (glibc's default is 8 MB,
 musl's only 128 KiB): on a smaller one, the process crashes on the stack's
 guard page.
@@ -102,7 +100,7 @@ a functor gives it `mlkem`'s names and order (`test/test_api.ml` applies it to
 `mlkem`'s constructors but is a distinct type:
 
 ```ocaml
-module Mlkem_names (K : Pqc_libjade.Ml_kem.S) = struct
+module Mlkem_names (K : Libjade.Ml_kem.S) = struct
   include K
   type shared_secret = K.shared_secret_key
   let shared_secret_to_octets = K.shared_secret_key_to_octets

@@ -23,7 +23,7 @@ jobs:
       - run: opam install . --deps-only --with-test
       - run: opam exec -- dune build
       - run: opam exec -- dune runtest
-      - run: opam lint pqc-libjade.opam
+      - run: opam lint libjade.opam
 
   evidence:
     runs-on: ubuntu-latest
@@ -51,12 +51,12 @@ jobs:
       # which opam's build sandbox mounts read-only.
       - uses: actions/checkout@v7
         with:
-          path: pqc-ocaml
+          path: libjade-ocaml
       - run: sudo apt-get update && sudo apt-get install -y valgrind
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: "5"
       - run: opam install jasmin.2026.09.0
-      - run: opam exec -- pqc-ocaml/scripts/check-provenance.sh --rebuild
-      - run: opam install ./pqc-ocaml --deps-only
-      - run: opam exec -- pqc-ocaml/scripts/check-ct-mldsa.sh
+      - run: opam exec -- libjade-ocaml/scripts/check-provenance.sh --rebuild
+      - run: opam install ./libjade-ocaml --deps-only
+      - run: opam exec -- libjade-ocaml/scripts/check-ct-mldsa.sh

@@ -3,8 +3,8 @@
    for ML-KEM-1024 and 170 KB for signing with ML-DSA-87, and from several
    domains at once. Results must equal those of plain sequential calls. *)
 
-module K = Pqc_libjade.Mlkem1024
-module D = Pqc_libjade.Mldsa87
+module K = Libjade.Mlkem1024
+module D = Libjade.Mldsa87
 
 let seed i = String.init 64 (fun j -> Char.chr (((i * 7) + j) land 0xff))
 let coins i = String.init 32 (fun j -> Char.chr (((i * 13) + j) land 0xff))
@@ -71,7 +71,7 @@ let in_domains () =
     domains
 
 let () =
-  Alcotest.run "pqc-libjade runtime"
+  Alcotest.run "libjade runtime"
     [
       ( "ocaml 5",
         [

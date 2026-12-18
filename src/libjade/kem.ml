@@ -1,6 +1,8 @@
-(* The public interface (Ml_kem.S) over one libjade parameter set. *)
+(* The public interface (Ml_kem.S) over one libjade parameter set, with the
+   expanded decapsulation key that the FIPS 203 view (Views.Kem_fips) and the
+   native view expose. Libjade's interface seals it. *)
 
-module Make (R : Raw.S) : Ml_kem.S = struct
+module Make (R : Raw.S) = struct
   let backend = "libjade " ^ R.name ^ " amd64 avx2 sct"
   let available () = Cpu.ok
   let guard () = Cpu.guard backend
@@ -21,6 +23,7 @@ module Make (R : Raw.S) : Ml_kem.S = struct
 
   let seed_size = Raw.keypair_coins_size
   let encapsulation_key_size = R.encapsulation_key_size
+  let decapsulation_key_size = R.expanded_decapsulation_key_size
   let ciphertext_size = R.ciphertext_size
   let shared_secret_key_size = Raw.shared_secret_key_size
 
@@ -93,4 +96,6 @@ module Make (R : Raw.S) : Ml_kem.S = struct
        returns 0. *)
     contract "dec" (R.dec k c key.dk);
     Bytes.unsafe_to_string k
+
+  let decapsulation_key_to_octets key = key.dk
 end

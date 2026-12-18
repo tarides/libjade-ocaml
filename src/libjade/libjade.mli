@@ -91,6 +91,90 @@ module Mldsa65 : Ml_dsa.S
 module Mldsa87 : Ml_dsa.S
 (** ML-DSA-87 (FIPS 204, security category 5). *)
 
+(** {1 Views}
+
+    The same six parameter sets under the names of a standard, for code
+    written against one: {!Fips} uses the names, algorithm names and orders
+    of FIPS 203 and FIPS 204 ([keygen], [encaps], [decaps]; [keygen], [sign],
+    [verify]); {!Native} those of the C interface that implementations share
+    (NIST's [api.h]: [keypair], [enc], [dec]; [keypair], [signature],
+    [verify]). Each view's types are those of the module it shows: a key
+    made through one view serves in the others. *)
+
+(** FIPS 203 and FIPS 204. *)
+module Fips : sig
+  module Mlkem512 :
+    Ml_kem.Fips.S
+      with type encapsulation_key = Mlkem512.encapsulation_key
+       and type decapsulation_key = Mlkem512.decapsulation_key
+       and type ciphertext = Mlkem512.ciphertext
+       and type shared_secret_key = Mlkem512.shared_secret_key
+  module Mlkem768 :
+    Ml_kem.Fips.S
+      with type encapsulation_key = Mlkem768.encapsulation_key
+       and type decapsulation_key = Mlkem768.decapsulation_key
+       and type ciphertext = Mlkem768.ciphertext
+       and type shared_secret_key = Mlkem768.shared_secret_key
+  module Mlkem1024 :
+    Ml_kem.Fips.S
+      with type encapsulation_key = Mlkem1024.encapsulation_key
+       and type decapsulation_key = Mlkem1024.decapsulation_key
+       and type ciphertext = Mlkem1024.ciphertext
+       and type shared_secret_key = Mlkem1024.shared_secret_key
+  module Mldsa44 :
+    Ml_dsa.Fips.S
+      with type public_key = Mldsa44.public_key
+       and type private_key = Mldsa44.private_key
+       and type signature = Mldsa44.signature
+  module Mldsa65 :
+    Ml_dsa.Fips.S
+      with type public_key = Mldsa65.public_key
+       and type private_key = Mldsa65.private_key
+       and type signature = Mldsa65.signature
+  module Mldsa87 :
+    Ml_dsa.Fips.S
+      with type public_key = Mldsa87.public_key
+       and type private_key = Mldsa87.private_key
+       and type signature = Mldsa87.signature
+end
+
+(** The native C interface. *)
+module Native : sig
+  module Mlkem512 :
+    Ml_kem.Native.S
+      with type public_key = Mlkem512.encapsulation_key
+       and type secret_key = Mlkem512.decapsulation_key
+       and type ciphertext = Mlkem512.ciphertext
+       and type shared_secret = Mlkem512.shared_secret_key
+  module Mlkem768 :
+    Ml_kem.Native.S
+      with type public_key = Mlkem768.encapsulation_key
+       and type secret_key = Mlkem768.decapsulation_key
+       and type ciphertext = Mlkem768.ciphertext
+       and type shared_secret = Mlkem768.shared_secret_key
+  module Mlkem1024 :
+    Ml_kem.Native.S
+      with type public_key = Mlkem1024.encapsulation_key
+       and type secret_key = Mlkem1024.decapsulation_key
+       and type ciphertext = Mlkem1024.ciphertext
+       and type shared_secret = Mlkem1024.shared_secret_key
+  module Mldsa44 :
+    Ml_dsa.Native.S
+      with type public_key = Mldsa44.public_key
+       and type secret_key = Mldsa44.private_key
+       and type signature = Mldsa44.signature
+  module Mldsa65 :
+    Ml_dsa.Native.S
+      with type public_key = Mldsa65.public_key
+       and type secret_key = Mldsa65.private_key
+       and type signature = Mldsa65.signature
+  module Mldsa87 :
+    Ml_dsa.Native.S
+      with type public_key = Mldsa87.public_key
+       and type secret_key = Mldsa87.private_key
+       and type signature = Mldsa87.signature
+end
+
 (**/**)
 
 (* The deterministic entry points, for libjade.for_testing, which
@@ -102,4 +186,22 @@ module For_testing : sig
   module Mldsa44 : Ml_dsa.DERAND
   module Mldsa65 : Ml_dsa.DERAND
   module Mldsa87 : Ml_dsa.DERAND
+
+  module Fips : sig
+    module Mlkem512 : Ml_kem.Fips.INTERNAL
+    module Mlkem768 : Ml_kem.Fips.INTERNAL
+    module Mlkem1024 : Ml_kem.Fips.INTERNAL
+    module Mldsa44 : Ml_dsa.Fips.INTERNAL
+    module Mldsa65 : Ml_dsa.Fips.INTERNAL
+    module Mldsa87 : Ml_dsa.Fips.INTERNAL
+  end
+
+  module Native : sig
+    module Mlkem512 : Ml_kem.Native.DERAND
+    module Mlkem768 : Ml_kem.Native.DERAND
+    module Mlkem1024 : Ml_kem.Native.DERAND
+    module Mldsa44 : Ml_dsa.Native.DERAND
+    module Mldsa65 : Ml_dsa.Native.DERAND
+    module Mldsa87 : Ml_dsa.Native.DERAND
+  end
 end

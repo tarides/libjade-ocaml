@@ -1,6 +1,7 @@
-(* The six parameter sets, built here so that the functors (Kem, Dsa,
-   Derand, Dsa_derand), the externals (Raw<n>, Raw_dsa<n>) and the CPU check
-   stay private to this library (private_modules in dune). *)
+(* The six parameter sets and their FIPS and native views, built here so
+   that the functors (Kem, Dsa, Derand, Dsa_derand, Views), the externals
+   (Raw<n>, Raw_dsa<n>) and the CPU check stay private to this library
+   (private_modules in dune). *)
 
 module Ml_kem = Ml_kem
 module Ml_dsa = Ml_dsa
@@ -11,6 +12,24 @@ module Mldsa44 = Dsa.Make (Raw_dsa44)
 module Mldsa65 = Dsa.Make (Raw_dsa65)
 module Mldsa87 = Dsa.Make (Raw_dsa87)
 
+module Fips = struct
+  module Mlkem512 = Views.Kem_fips (Mlkem512)
+  module Mlkem768 = Views.Kem_fips (Mlkem768)
+  module Mlkem1024 = Views.Kem_fips (Mlkem1024)
+  module Mldsa44 = Views.Dsa_fips (Mldsa44)
+  module Mldsa65 = Views.Dsa_fips (Mldsa65)
+  module Mldsa87 = Views.Dsa_fips (Mldsa87)
+end
+
+module Native = struct
+  module Mlkem512 = Views.Kem_native (Mlkem512)
+  module Mlkem768 = Views.Kem_native (Mlkem768)
+  module Mlkem1024 = Views.Kem_native (Mlkem1024)
+  module Mldsa44 = Views.Dsa_native (Mldsa44)
+  module Mldsa65 = Views.Dsa_native (Mldsa65)
+  module Mldsa87 = Views.Dsa_native (Mldsa87)
+end
+
 module For_testing = struct
   module Mlkem512 = Derand.Make (Raw512)
   module Mlkem768 = Derand.Make (Raw768)
@@ -18,4 +37,22 @@ module For_testing = struct
   module Mldsa44 = Dsa_derand.Make (Raw_dsa44)
   module Mldsa65 = Dsa_derand.Make (Raw_dsa65)
   module Mldsa87 = Dsa_derand.Make (Raw_dsa87)
+
+  module Fips = struct
+    module Mlkem512 = Views.Kem_fips_internal (Mlkem512)
+    module Mlkem768 = Views.Kem_fips_internal (Mlkem768)
+    module Mlkem1024 = Views.Kem_fips_internal (Mlkem1024)
+    module Mldsa44 = Views.Dsa_fips_internal (Mldsa44)
+    module Mldsa65 = Views.Dsa_fips_internal (Mldsa65)
+    module Mldsa87 = Views.Dsa_fips_internal (Mldsa87)
+  end
+
+  module Native = struct
+    module Mlkem512 = Views.Kem_native_derand (Mlkem512)
+    module Mlkem768 = Views.Kem_native_derand (Mlkem768)
+    module Mlkem1024 = Views.Kem_native_derand (Mlkem1024)
+    module Mldsa44 = Views.Dsa_native_derand (Mldsa44)
+    module Mldsa65 = Views.Dsa_native_derand (Mldsa65)
+    module Mldsa87 = Views.Dsa_native_derand (Mldsa87)
+  end
 end

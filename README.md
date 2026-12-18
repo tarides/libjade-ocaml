@@ -108,6 +108,28 @@ module Mlkem_names (K : Libjade.Ml_kem.S) = struct
 end
 ```
 
+**Views under each standard's names.** Beside these modules, `Libjade.Fips`
+and `Libjade.Native` show the same six parameter sets under the names of a
+standard, operation names included, with arguments and results in its order:
+
+| | `Libjade.Fips` (FIPS 203 / 204) | `Libjade.Native` (NIST `api.h`, libjade, mlkem-native, mldsa-native, liboqs) |
+| --- | --- | --- |
+| ML-KEM keys | `encapsulation_key`, `decapsulation_key` | `public_key`, `secret_key` |
+| ML-KEM operations | `keygen` → `(ek, dk)`, `encaps ek` → `(k, c)`, `decaps dk c` | `keypair` → `(pk, sk)`, `enc pk` → `(ct, ss)`, `dec ct sk` |
+| ML-DSA keys | `public_key`, `private_key` | `public_key`, `secret_key` |
+| ML-DSA operations | `keygen`, `sign sk ~message`, `verify pk ~message sigma`, `sign_deterministic` | `keypair`, `signature ~message sk`, `verify sig ~message pk` |
+| Deterministic (`Libjade_for_testing`) | `keygen_internal ~d ~z`, `encaps_internal ~m`, `decaps_internal`; `keygen_internal ~xi`, `sign ~rnd` | `keypair_derand ~coins`, `enc_derand ~coins`, `dec`; `keypair_internal ~seed`, `signature ~rnd` |
+
+A common interface between the OCaml ML-KEM and ML-DSA libraries should be
+a standard, de jure or de facto, rather than one library's choices; these
+views are this package's side of that. Each view shares its types with the
+module it shows, so a key made through one serves in the others
+(`test/test_views.ml`). Where the two standards disagree on the order of a
+result, each view follows its own. FIPS 203's overview (Section 3) writes
+`(c, K)` for ML-KEM.Encaps, but its Algorithms 17 and 20 return `(K, c)`, and
+the FIPS view follows the algorithms. `api.h` has no deterministic signing,
+so the native view has none.
+
 **ML-DSA private keys come only from their seed.** A private key is made by
 `generate` or from its 32-byte seed ξ, which FIPS 204 (Section 3.6.3) allows
 storing instead of the expanded key; it can be exported in expanded form, not

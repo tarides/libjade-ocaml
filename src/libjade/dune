@@ -95,7 +95,8 @@
   raw_dsa65
   raw_dsa87
   dsa
-  dsa_derand)
+  dsa_derand
+  views)
  (private_modules
   raw
   raw512
@@ -109,7 +110,8 @@
   raw_dsa65
   raw_dsa87
   dsa
-  dsa_derand)
+  dsa_derand
+  views)
  (foreign_stubs
   (language c)
   (names libjade_stubs)

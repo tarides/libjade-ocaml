@@ -31,6 +31,17 @@ prose, "libjade" alone means the upstream library; the binding is "the
   their 32-byte seed only (libjade cannot derive the public key of an
   expanded key, nor check one), `private_key_to_seed : private_key ->
   string`, length-only `signature_of_octets`, pure ML-DSA only.
+- `Libjade.Fips` and `Libjade.Native` show the same six modules under each
+  standard's names, operation names included (the user's decision, option
+  B): FIPS `keygen`/`encaps`/`decaps`, `keygen`/`sign`/`verify`; native
+  (NIST `api.h`) `keypair`/`enc`/`dec`, `keypair`/`signature`/`verify`, with
+  arguments and results in each standard's order. Their module types are
+  `Ml_kem.Fips.S`, `Ml_kem.Native.S` and so on; they share their types with
+  the main modules. `Libjade_for_testing.Fips` and `.Native` do the same for
+  the deterministic entry points (`*_internal`, `*_derand`). `views.ml`
+  holds the adapters; `test/test_views.ml` checks them byte for byte. A
+  common interface with the other OCaml PQC libraries must be a standard (de
+  jure or de facto native), never one library's names (backlog).
 - `DERAND` in each holds the deterministic, expanded-key entry points for
   known-answer tests and future proofs; they return records
   (`Ml_kem.keypair`, `Ml_kem.encapsulation`, `Ml_dsa.keypair`), not pairs of

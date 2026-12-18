@@ -59,6 +59,14 @@
  (libraries libjade libjade.for_testing alcotest ohex))
 
 (test
+ (name test_views)
+ (package libjade)
+ (enabled_if
+  (= %{architecture} amd64))
+ (modules test_views)
+ (libraries libjade libjade.for_testing alcotest ohex))
+
+(test
  (name test_dsa_api)
  (package libjade)
  (enabled_if
@@ -130,7 +138,8 @@
    (run valgrind -q --error-exitcode=1 %{dep:test_vectors.exe})
    (run valgrind -q --error-exitcode=1 %{dep:test_api.exe})
    (run valgrind -q --error-exitcode=1 %{dep:test_dsa_vectors.exe})
-   (run valgrind -q --error-exitcode=1 %{dep:test_dsa_api.exe}))))
+   (run valgrind -q --error-exitcode=1 %{dep:test_dsa_api.exe})
+   (run valgrind -q --error-exitcode=1 %{dep:test_views.exe}))))
 
 (test
  (name readme_example)

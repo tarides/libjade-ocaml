@@ -11,7 +11,8 @@
   (names ct_stubs))
  ; Not position-independent, so that scripts/check-ct-mldsa.sh can map the
  ; addresses memcheck reports to the assembly's link-time addresses.
- (link_flags (-ccopt -no-pie))
+ (link_flags
+  (-ccopt -no-pie))
  (libraries libjade libjade.for_testing))
 
 (rule

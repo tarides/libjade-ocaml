@@ -2,6 +2,11 @@
    parameter set, for known-answer tests. *)
 
 module Make (R : Raw_dsa.S) : Ml_dsa.DERAND = struct
+  type keypair = Ml_dsa.keypair = {
+    public_key : string;
+    expanded_private_key : string;
+  }
+
   let backend = "libjade " ^ R.name
   let guard () = Cpu.guard backend
   let private_key_size = R.private_key_size
@@ -15,7 +20,11 @@ module Make (R : Raw_dsa.S) : Ml_dsa.DERAND = struct
     let pk = Bytes.create public_key_size in
     let sk = Bytes.create private_key_size in
     ignore (R.keygen pk sk xi : int);
-    Ok (Bytes.unsafe_to_string pk, Bytes.unsafe_to_string sk)
+    Ok
+      {
+        Ml_dsa.public_key = Bytes.unsafe_to_string pk;
+        expanded_private_key = Bytes.unsafe_to_string sk;
+      }
 
   let sign ~expanded_private_key ~context ~message ~randomness =
     let* () =

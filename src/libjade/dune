@@ -67,16 +67,20 @@
    (run ar rcs libpqc_jade.a %{deps})
    (run %{cc} -shared -o dllpqc_jade%{ext_dll} %{deps}))))
 
-; The module types, the externals, the CPU check and the functors. Installed
-; because the two libraries below need it; not an interface of its own (the
-; module types are re-exported as Pqc_libjade.Ml_kem and Pqc_libjade.Ml_dsa).
+; The library. Its main module, pqc_libjade.ml(i), applies the functors to
+; the externals and exports the module types and the parameter sets; the
+; functors, the externals and the CPU check are private_modules, out of reach
+; of any other library, so that libjade is only called after the length
+; checks. The deterministic entry points are built here too, in the
+; undocumented Pqc_libjade.For_testing, for the library below.
 
 (library
- (name pqc_libjade_internal)
- (public_name pqc-libjade.internal)
+ (name pqc_libjade)
+ (public_name pqc-libjade)
  (enabled_if
   (= %{architecture} amd64))
  (modules
+  pqc_libjade
   ml_kem
   raw
   raw512
@@ -92,6 +96,20 @@
   raw_dsa87
   dsa
   dsa_derand)
+ (private_modules
+  raw
+  raw512
+  raw768
+  raw1024
+  cpu
+  kem
+  derand
+  raw_dsa
+  raw_dsa44
+  raw_dsa65
+  raw_dsa87
+  dsa
+  dsa_derand)
  (foreign_stubs
   (language c)
   (names pqc_libjade_stubs)
@@ -99,17 +117,9 @@
  (foreign_archives pqc_jade))
 
 (library
- (name pqc_libjade)
- (public_name pqc-libjade)
- (enabled_if
-  (= %{architecture} amd64))
- (modules pqc_libjade)
- (libraries pqc_libjade_internal))
-
-(library
  (name pqc_libjade_for_testing)
  (public_name pqc-libjade.for_testing)
  (enabled_if
   (= %{architecture} amd64))
  (modules pqc_libjade_for_testing)
- (libraries pqc_libjade pqc_libjade_internal))
+ (libraries pqc_libjade))

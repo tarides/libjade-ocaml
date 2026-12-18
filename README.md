@@ -5,10 +5,15 @@ Formosa Crypto's verified post-quantum cryptography for x86-64, with every
 unproved component written down.
 
 `pqc-libjade` provides ML-KEM-512, -768 and -1024 (FIPS 203) and ML-DSA-44,
--65 and -87 (FIPS 204) from libjade's assembly, whose functional correctness
-and memory safety are proved in EasyCrypt and whose constant-time behaviour is
-checked by `jasmin-ct`. The assembly is vendored unmodified from a pinned
-commit (`src/libjade/VENDOR.md`).
+-65 and -87 (FIPS 204) from libjade's assembly. It is compiled from Jasmin
+code proved in EasyCrypt to be memory safe and, for key generation,
+encapsulation, decapsulation, signing and verification, functionally correct
+against the standards (the standalone ML-KEM key checks and the exported
+ML-DSA functions are outside the correctness proofs, and the compilation to
+assembly is covered by the Jasmin compiler's Rocq proof only in part), and
+checked by `jasmin-ct` to be constant time up to the declassifications
+libjade lists. The assembly is vendored unmodified from a pinned commit
+(`src/libjade/VENDOR.md`).
 
 Each ML-KEM module has type `Pqc_libjade.Ml_kem.S` and each ML-DSA module
 `Pqc_libjade.Ml_dsa.S`. Both name things as FIPS 203 and FIPS 204 do (see
@@ -60,9 +65,15 @@ let () =
 system that enables AVX state; `available ()` says whether it can run. It does
 not run on MirageOS/Solo5, which does not enable AVX for its guests.
 
-libjade's ML-DSA uses large stack frames: about 170 KB to sign with ML-DSA-87.
-Sign on a thread whose stack is larger than that (glibc's default is 8 MB,
-musl's only 128 KB).
+libjade needs large stacks: up to 165 KiB to sign with ML-DSA-87, 96 KiB to
+verify, 24 KiB for ML-KEM (the table is in `Pqc_libjade`'s documentation).
+Call it on a thread whose stack is larger than that (glibc's default is 8 MB,
+musl's only 128 KiB): on a smaller one, the process crashes on the stack's
+guard page.
+
+Each call into libjade holds the OCaml runtime until it returns, and ML-DSA
+hashes the whole message in that call: bound the size of untrusted messages.
+Keys and shared secrets are OCaml strings, which nothing erases.
 
 ## Design decisions
 
@@ -85,8 +96,10 @@ code that reads like them is easier to check against them. FIPS 203 avoids
 module follows its own standard.
 
 The price: these modules do not drop in where `mlkem`'s interface is
-expected, as by `hpke`'s ML-KEM functor. A functor gives back that interface
-(`test/test_api.ml` applies it to `hpke`'s module type):
+expected. `hpke`'s ML-KEM functor uses only `shared_secret` and `encapsulate`;
+a functor gives it `mlkem`'s names and order (`test/test_api.ml` applies it to
+`hpke`'s module type). `generate` keeps FIPS 203's order, and `error` has
+`mlkem`'s constructors but is a distinct type:
 
 ```ocaml
 module Mlkem_names (K : Pqc_libjade.Ml_kem.S) = struct

@@ -4,30 +4,102 @@
     The three parameter sets of FIPS 203, each of type {!Ml_kem.S}, and the
     three of FIPS 204, each of type {!Ml_dsa.S}. Both use the names and the
     output orders of their standard, and otherwise follow the opam packages
-    [mlkem] and [mldsa]; {!Ml_kem} and {!Ml_dsa} list the differences. They run libjade's [avx2]/[sct] implementations, vendored
-    unmodified from a pinned upstream commit (see [VENDOR.md]). Their
-    functional correctness and memory safety are proved in EasyCrypt upstream;
-    what this binding adds and what it trusts are listed in the repository's
-    [REGISTER.md].
+    [mlkem] and [mldsa]; {!Ml_kem} and {!Ml_dsa} list the differences.
+
+    {2 What is proved}
+
+    They run libjade's [avx2]/[sct] assembly, vendored unmodified from a
+    pinned upstream commit (see
+    {{:https://github.com/tarides/libjade-ocaml/blob/main/src/libjade/VENDOR.md}VENDOR.md}).
+    It is compiled from Jasmin code proved in EasyCrypt to be memory safe
+    and, for key generation, encapsulation and decapsulation (with their
+    input checks) and ML-DSA's internal key generation, signing and
+    verification, functionally correct against FIPS 203 and FIPS 204. The
+    standalone key check behind {!Ml_kem.S.encapsulation_key_of_octets} is
+    proved safe, not correct; the exported ML-DSA functions are outside the
+    correctness proofs; the compilation to assembly is covered by the Jasmin
+    compiler's Rocq proof only in part. jasmin-ct checks the Jasmin code to be
+    constant time up to the declassifications libjade lists. This binding is
+    tested, not proved. The
+    {{:https://github.com/tarides/libjade-ocaml/blob/main/REGISTER.md}
+    REGISTER.md} of the repository lists everything it relies on without a
+    proof.
+
+    {2 Requirements}
 
     The code needs AVX2, BMI1, BMI2 and POPCNT, and an operating system that
-    enables AVX state. Check [available ()] first: where it is [false], every
-    function that runs libjade raises [Invalid_argument].
+    enables AVX state. Check [available ()] of any module below first (for
+    instance {!Mlkem768.available}; all six give the same answer): where it
+    is [false], every function that runs libjade raises [Invalid_argument].
 
-    libjade's ML-DSA uses large stack frames: up to 170 KB to sign with
-    ML-DSA-87, 118 KB with ML-DSA-65 and 81 KB with ML-DSA-44. A thread with a
-    smaller stack (musl's default is 128 KB) crashes. *)
+    libjade needs large stacks. Measured, in KiB, rounded up:
 
-module Ml_kem = Pqc_libjade_internal.Ml_kem
+    {t
+      |             | key generation | encaps. / sign | decaps. / verify |
+      |-------------|---------------:|---------------:|-----------------:|
+      | ML-KEM-512  |              8 |             11 |               12 |
+      | ML-KEM-768  |             12 |             16 |               17 |
+      | ML-KEM-1024 |             17 |             22 |               24 |
+      | ML-DSA-44   |             33 |             78 |               37 |
+      | ML-DSA-65   |             60 |            114 |               63 |
+      | ML-DSA-87   |             93 |            165 |               96 |
+    }
+
+    Each function first touches the stack it is about to use, page by page,
+    so that a thread whose stack is too small faults on its guard page, and
+    the process crashes, instead of writing below it; it does not raise.
+    musl's default thread stack, 128 KiB, is too small to sign with ML-DSA-87.
+
+    {2 Runtime}
+
+    Each call into libjade runs to completion without returning to the OCaml
+    runtime: no other thread of the domain runs, signals wait, and in OCaml 5
+    a collection requested by another domain waits. Signing and verification
+    hash the whole message in that one call (about 1.6 ns per byte with
+    ML-DSA-65): bound the size of untrusted messages.
+
+    {2 Secrets}
+
+    Keys, seeds and shared secret keys are OCaml strings. The garbage
+    collector may copy them, and nothing overwrites them when they become
+    unreachable (libjade's headers state that each function overwrites with
+    zeros the stack it used). Polymorphic equality, hashing and [Marshal] see
+    their contents, equality in variable time; the [_to_octets] and
+    [_to_seed] functions return the stored string itself. *)
+
+module Ml_kem = Ml_kem
 (** The module types and the error type of the ML-KEM modules. *)
 
 module Mlkem512 : Ml_kem.S
-module Mlkem768 : Ml_kem.S
-module Mlkem1024 : Ml_kem.S
+(** ML-KEM-512 (FIPS 203, security category 1). *)
 
-module Ml_dsa = Pqc_libjade_internal.Ml_dsa
+module Mlkem768 : Ml_kem.S
+(** ML-KEM-768 (FIPS 203, security category 3). *)
+
+module Mlkem1024 : Ml_kem.S
+(** ML-KEM-1024 (FIPS 203, security category 5). *)
+
+module Ml_dsa = Ml_dsa
 (** The module types and the error type of the ML-DSA modules. *)
 
 module Mldsa44 : Ml_dsa.S
+(** ML-DSA-44 (FIPS 204, security category 2). *)
+
 module Mldsa65 : Ml_dsa.S
+(** ML-DSA-65 (FIPS 204, security category 3). *)
+
 module Mldsa87 : Ml_dsa.S
+(** ML-DSA-87 (FIPS 204, security category 5). *)
+
+(**/**)
+
+(* The deterministic entry points, for pqc-libjade.for_testing, which
+   re-exports them; not for applications. *)
+module For_testing : sig
+  module Mlkem512 : Ml_kem.DERAND
+  module Mlkem768 : Ml_kem.DERAND
+  module Mlkem1024 : Ml_kem.DERAND
+  module Mldsa44 : Ml_dsa.DERAND
+  module Mldsa65 : Ml_dsa.DERAND
+  module Mldsa87 : Ml_dsa.DERAND
+end

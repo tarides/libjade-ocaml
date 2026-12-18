@@ -23,23 +23,31 @@ ML-DSA-44/65/87 `avx2`/`sct` assembly.
   `public_key`/`private_key`. Otherwise the interfaces follow ocaml-pq's
   `mlkem` and `mldsa`, plus `backend` and `available`.
 - `Pqc_libjade.Ml_kem.S` differs from `mlkem` (`Mlkem.Mlkem768`) only by
-  those names and orders; `Pqc_libjade.Ml_dsa.S` differs from `mldsa`
+  those names and orders, and by its error type, which has the same
+  constructors but is distinct; `Pqc_libjade.Ml_dsa.S` differs from `mldsa`
   (`Mldsa.Mldsa65`) by them and by what libjade imposes: private keys from
   their 32-byte seed only (libjade cannot derive the public key of an
   expanded key, nor check one), `private_key_to_seed : private_key ->
   string`, length-only `signature_of_octets`, pure ML-DSA only.
 - `DERAND` in each holds the deterministic, expanded-key entry points for
-  known-answer tests and future proofs.
+  known-answer tests and future proofs; they return records
+  (`Ml_kem.keypair`, `Ml_kem.encapsulation`, `Ml_dsa.keypair`), not pairs of
+  strings that a swap would not catch.
 
 Libraries:
 
-- `pqc-libjade.internal` (`ml_kem.ml`, `raw*.ml`, `kem.ml`, `derand.ml`,
-  `ml_dsa.ml`, `raw_dsa*.ml`, `dsa.ml`, `dsa_derand.ml`, `cpu.ml`, the C stubs
-  and the assembly): not an interface of its own;
-- `pqc-libjade` (`Pqc_libjade.Ml_kem` and `Pqc_libjade.Ml_dsa`, aliases of
-  the internal modules, `Pqc_libjade.Mlkem512/768/1024`,
-  `Pqc_libjade.Mldsa44/65/87`);
-- `pqc-libjade.for_testing` (`Pqc_libjade_for_testing.*`, `DERAND`).
+- `pqc-libjade` (`pqc_libjade.ml(i)`, `ml_kem.ml`, `ml_dsa.ml`, `raw*.ml`,
+  `kem.ml`, `derand.ml`, `raw_dsa*.ml`, `dsa.ml`, `dsa_derand.ml`,
+  `cpu.ml`, the C stubs and the assembly): `Pqc_libjade.Ml_kem`,
+  `Pqc_libjade.Ml_dsa`, `Pqc_libjade.Mlkem512/768/1024`,
+  `Pqc_libjade.Mldsa44/65/87`, and the undocumented
+  `Pqc_libjade.For_testing` (the `DERAND` modules). The main module applies
+  the functors; the functors, the externals and `Cpu` are `private_modules`,
+  so no other library, test or benchmark can call libjade past the length
+  checks (`test/ct/test_ct.ml` declares the three raw ML-DSA `sign`
+  externals it needs itself);
+- `pqc-libjade.for_testing` (`Pqc_libjade_for_testing.*`, `DERAND`), which
+  re-exports `Pqc_libjade.For_testing`.
 
 `bench/` (not in the package) times this library, ocaml-pq, nox-crypto-pq
 and ocaml-mldsa-native with the method and inputs of libjade's
@@ -88,7 +96,11 @@ the `@memcheck`/`@ct` aliases need Valgrind; `--rebuild` needs `jasmin`
   `string` inputs and `bytes` outputs freshly allocated in OCaml, never
   allocates, raises or calls back, and returns libjade's int. Every length is
   checked in OCaml before the call, and every function that runs libjade calls
-  `Cpu.guard` first.
+  `Cpu.guard` first. Every stub that runs libjade probes the stack first
+  (`PQC_LIBJADE_STACK_<set>` in the stubs: the largest frame of the set,
+  read from the `.s` files, plus 4 KiB), so that a stack too small faults on
+  its guard page instead of being written past; a re-pin re-reads the
+  frames.
 - **FIPS names first, then `mlkem` and `mldsa`.** Public names and output
   orders are those of FIPS 203 and FIPS 204; where those leave a choice,
   follow ocaml-pq's `mlkem` and `mldsa`. `test/test_api.ml` applies a copy of
@@ -134,5 +146,9 @@ the `@memcheck`/`@ct` aliases need Valgrind; `--rebuild` needs `jasmin`
 - libjade proves IND-CCA of its ML-KEM specification for 768 and 1024 only,
   and no theorem carries it to the code (ProvSec claim `functional`).
 - libjade's largest ML-KEM stack frame is about 25 KB; signing with ML-DSA-87
-  needs about 170 KB, more than musl's default 128 KB thread stack.
+  needs about 170 KB, more than musl's default 128 KB thread stack. libjade
+  lowers `%rsp` by a whole frame at once: without the stubs' probe, a thread
+  whose stack is too small is written past its guard page before it faults.
+- Every call holds the OCaml runtime (noalloc externals): ML-DSA hashes the
+  whole message in one call, about 1.6 ns per byte with ML-DSA-65.
 - libjade has no release tags: it is pinned by commit (`src/libjade/VENDOR.commit`).

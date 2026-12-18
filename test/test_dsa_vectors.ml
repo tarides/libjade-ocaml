@@ -74,7 +74,9 @@ let acvp_keygen () =
         (fun t ->
           incr ran;
           let seed = field "seed" t in
-          let pk, sk = ok "keygen" (D.keygen ~xi:seed) in
+          let { D.public_key = pk; expanded_private_key = sk } =
+            ok "keygen" (D.keygen ~xi:seed)
+          in
           check_bytes "sk" (field "sk" t) sk;
           check_bytes "pk" (field "pk" t) pk;
           let key = ok "of_seed" (K.private_key_of_seed seed) in

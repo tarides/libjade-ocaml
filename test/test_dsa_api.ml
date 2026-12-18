@@ -173,7 +173,9 @@ let determinism _ (module K : S) _ =
    3 bits for eta = 2, 4 bits for eta = 4. *)
 let range_check n _ (module D : DERAND) =
   let eta, width = if n = 65 then (4, 4) else (2, 3) in
-  let _, sk = ok (D.keygen ~xi:(String.make 32 'x')) in
+  let { D.expanded_private_key = sk; _ } =
+    ok (D.keygen ~xi:(String.make 32 'x'))
+  in
   let with_field v =
     String.mapi
       (fun i c ->

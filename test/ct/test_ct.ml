@@ -47,11 +47,15 @@ let check name expected actual =
   if expected <> actual then failwith (name ^ ": result differs")
 
 let run k (module D : DERAND) =
-  let ek, dk = get (D.keygen ~d:(bytes_of 32 'd') ~z:(bytes_of 32 'z')) in
+  let { D.encapsulation_key = ek; expanded_decapsulation_key = dk } =
+    get (D.keygen ~d:(bytes_of 32 'd') ~z:(bytes_of 32 'z'))
+  in
   let m = bytes_of 32 'm' in
-  let ss, c = get (D.encapsulate ~encapsulation_key:ek ~randomness:m) in
+  let { D.shared_secret_key = ss; ciphertext = c } =
+    get (D.encapsulate ~encapsulation_key:ek ~randomness:m)
+  in
   (* Encapsulation: m is secret. *)
-  let ss', c' =
+  let { D.shared_secret_key = ss'; ciphertext = c' } =
     get
       (D.encapsulate ~encapsulation_key:ek
          ~randomness:(with_secrets m [ (0, 32) ]))
@@ -77,11 +81,29 @@ let run k (module D : DERAND) =
 
 module type DSA = Pqc_libjade.Ml_dsa.DERAND
 
+(* libjade's sign itself, unchecked, as Raw_dsa<n>.sign declares it inside
+   pqc-libjade, where it is private: the branch on its result must
+   be in this file (see run_dsa). Its arguments come from D.keygen and are
+   well-formed. *)
+external sign44 : bytes -> string -> string -> string -> string -> int
+  = "pqc_libjade_mldsa44_sign"
+[@@noalloc]
+
+external sign65 : bytes -> string -> string -> string -> string -> int
+  = "pqc_libjade_mldsa65_sign"
+[@@noalloc]
+
+external sign87 : bytes -> string -> string -> string -> string -> int
+  = "pqc_libjade_mldsa87_sign"
+[@@noalloc]
+
 (* ML-DSA signing: K (bytes 32-63), s1 and s2 (from byte 128, l + k packed
    polynomials of [poly] bytes) and rnd are secret. rho and tr are public, and
    t0 is declassified by libjade (see its header). *)
 let run_dsa ~poly ~polys ~raw_sign (module D : DSA) =
-  let _, sk = get (D.keygen ~xi:(bytes_of 32 'x')) in
+  let { D.expanded_private_key = sk; _ } =
+    get (D.keygen ~xi:(bytes_of 32 'x'))
+  in
   let rnd = bytes_of 32 'r' and message = "message" and context = "context" in
   let s =
     get (D.sign ~expanded_private_key:sk ~context ~message ~randomness:rnd)
@@ -99,17 +121,17 @@ let run_dsa ~poly ~polys ~raw_sign (module D : DSA) =
 let () =
   (match Sys.argv with
   | [| _; "mldsa44" |] ->
-      run_dsa ~poly:96 ~polys:8 ~raw_sign:Pqc_libjade_internal.Raw_dsa44.sign
+      run_dsa ~poly:96 ~polys:8 ~raw_sign:sign44
         (module Pqc_libjade_for_testing.Mldsa44);
       print_endline "ML-DSA-44: signing ran";
       exit 0
   | [| _; "mldsa65" |] ->
-      run_dsa ~poly:128 ~polys:11 ~raw_sign:Pqc_libjade_internal.Raw_dsa65.sign
+      run_dsa ~poly:128 ~polys:11 ~raw_sign:sign65
         (module Pqc_libjade_for_testing.Mldsa65);
       print_endline "ML-DSA-65: signing ran";
       exit 0
   | [| _; "mldsa87" |] ->
-      run_dsa ~poly:96 ~polys:15 ~raw_sign:Pqc_libjade_internal.Raw_dsa87.sign
+      run_dsa ~poly:96 ~polys:15 ~raw_sign:sign87
         (module Pqc_libjade_for_testing.Mldsa87);
       print_endline "ML-DSA-87: signing ran";
       exit 0

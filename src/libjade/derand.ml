@@ -2,6 +2,16 @@
    parameter set, for known-answer tests. *)
 
 module Make (R : Raw.S) : Ml_kem.DERAND = struct
+  type keypair = Ml_kem.keypair = {
+    encapsulation_key : string;
+    expanded_decapsulation_key : string;
+  }
+
+  type encapsulation = Ml_kem.encapsulation = {
+    shared_secret_key : string;
+    ciphertext : string;
+  }
+
   let guard () = Cpu.guard ("libjade " ^ R.name)
   let encapsulation_key_size = R.encapsulation_key_size
   let expanded_decapsulation_key_size = R.expanded_decapsulation_key_size
@@ -15,7 +25,11 @@ module Make (R : Raw.S) : Ml_kem.DERAND = struct
     let ek = Bytes.create encapsulation_key_size in
     let dk = Bytes.create expanded_decapsulation_key_size in
     if R.keypair ek dk (d ^ z) = 0 then
-      Ok (Bytes.unsafe_to_string ek, Bytes.unsafe_to_string dk)
+      Ok
+        {
+          Ml_kem.encapsulation_key = Bytes.unsafe_to_string ek;
+          expanded_decapsulation_key = Bytes.unsafe_to_string dk;
+        }
     else failwith ("libjade " ^ R.name ^ ": keypair failed")
 
   let encapsulate ~encapsulation_key ~randomness =
@@ -28,7 +42,11 @@ module Make (R : Raw.S) : Ml_kem.DERAND = struct
     let c = Bytes.create ciphertext_size in
     let k = Bytes.create Raw.shared_secret_key_size in
     if R.enc c k encapsulation_key randomness = 0 then
-      Ok (Bytes.unsafe_to_string k, Bytes.unsafe_to_string c)
+      Ok
+        {
+          Ml_kem.shared_secret_key = Bytes.unsafe_to_string k;
+          ciphertext = Bytes.unsafe_to_string c;
+        }
     else Error (Ml_kem.Invalid_encoding "encapsulation key")
 
   let decapsulate ~expanded_decapsulation_key ~ciphertext =

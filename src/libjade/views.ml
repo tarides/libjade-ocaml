@@ -3,7 +3,22 @@
    same functions under each standard's names, with their arguments and
    results in its order. The main views share their types with the modules
    they adapt (Libjade's interface says so), so a key made through one view
-   serves in another. *)
+   serves in another.
+
+   The randomized operations of the main views draw from the RNG they are
+   applied to, as FIPS 203 and FIPS 204 have the module generate its
+   randomness and as api.h's functions call randombytes: a failure, or bytes
+   of the wrong length, is Rng_failure, FIPS's ⊥. *)
+
+module type RNG = sig
+  val generate : int -> string option
+end
+
+(* n bytes from R, or None. *)
+let draw (module R : RNG) n =
+  match R.generate n with
+  | Some s when String.length s = n -> Some s
+  | _ -> None
 
 module type KEM = sig
   include Ml_kem.S
@@ -12,21 +27,30 @@ module type KEM = sig
   val decapsulation_key_to_octets : decapsulation_key -> string
 end
 
-module Kem_fips (K : KEM) = struct
+module Kem_fips (R : RNG) (K : KEM) = struct
   include K
 
-  let keygen = K.generate
-  let encaps = K.encapsulate
+  let keygen () =
+    match draw (module R) K.seed_size with
+    | None -> Error Ml_kem.Rng_failure
+    | Some seed -> Ok (K.generate ~random:(fun _ -> seed) ())
+
+  let encaps ek =
+    match draw (module R) Raw.enc_coins_size with
+    | None -> Error Ml_kem.Rng_failure
+    | Some m -> Ok (K.encapsulate ~random:(fun _ -> m) ek)
+
   let decaps = K.decapsulate
 end
 
-module Kem_native (K : KEM) = struct
+module Kem_native (R : RNG) (K : KEM) = struct
   let backend = K.backend
   let available = K.available
 
   type error = Ml_kem.error =
     | Invalid_length of { what : string; expected : int; actual : int }
     | Invalid_encoding of string
+    | Rng_failure
 
   let pp_error = K.pp_error
 
@@ -40,11 +64,17 @@ module Kem_native (K : KEM) = struct
   let secret_key_size = K.decapsulation_key_size
   let ciphertext_size = K.ciphertext_size
   let shared_secret_size = K.shared_secret_key_size
-  let keypair = K.generate
+  let keypair () =
+    match draw (module R) K.seed_size with
+    | None -> Error Ml_kem.Rng_failure
+    | Some seed -> Ok (K.generate ~random:(fun _ -> seed) ())
 
-  let enc ~random pk =
-    let k, c = K.encapsulate ~random pk in
-    (c, k)
+  let enc pk =
+    match draw (module R) Raw.enc_coins_size with
+    | None -> Error Ml_kem.Rng_failure
+    | Some m ->
+        let k, c = K.encapsulate ~random:(fun _ -> m) pk in
+        Ok (c, k)
 
   let dec ct sk = K.decapsulate sk ct
   let public_key_of_octets = K.encapsulation_key_of_octets
@@ -135,13 +165,28 @@ module Kem_native_derand (D : Ml_kem.DERAND) = struct
   let check_sk = D.check_decapsulation_key
 end
 
-module Dsa_fips (S : Ml_dsa.S) = struct
+(* As FIPS 204's Algorithm 2: the context first, then rnd. *)
+let sign_with (module R : RNG) sign ?(context = "") key ~message =
+  match Raw_dsa.check_context context with
+  | Error _ as e -> e
+  | Ok () -> (
+      match draw (module R) Raw_dsa.randomness_size with
+      | None -> Error Ml_dsa.Rng_failure
+      | Some rnd -> sign ~context ~random:(fun _ -> rnd) key ~message)
+
+module Dsa_fips (R : RNG) (S : Ml_dsa.S) = struct
   include S
 
-  let keygen = S.generate
+  let keygen () =
+    match draw (module R) S.seed_size with
+    | None -> Error Ml_dsa.Rng_failure
+    | Some xi -> Ok (S.generate ~random:(fun _ -> xi) ())
+
+  let sign ?context sk ~message =
+    sign_with (module R) (fun ~context -> S.sign ~context) ?context sk ~message
 end
 
-module Dsa_native (S : Ml_dsa.S) = struct
+module Dsa_native (R : RNG) (S : Ml_dsa.S) = struct
   let backend = S.backend
   let available = S.available
 
@@ -150,6 +195,7 @@ module Dsa_native (S : Ml_dsa.S) = struct
     | Invalid_encoding of string
     | Context_too_long of int
     | Signing_failed
+    | Rng_failure
 
   let pp_error = S.pp_error
 
@@ -161,9 +207,13 @@ module Dsa_native (S : Ml_dsa.S) = struct
   let public_key_size = S.public_key_size
   let secret_key_size = S.private_key_size
   let signature_size = S.signature_size
-  let keypair = S.generate
-  let signature ?context ~random ~message sk =
-    S.sign ?context ~random sk ~message
+  let keypair () =
+    match draw (module R) S.seed_size with
+    | None -> Error Ml_dsa.Rng_failure
+    | Some seed -> Ok (S.generate ~random:(fun _ -> seed) ())
+
+  let signature ?context ~message sk =
+    sign_with (module R) (fun ~context -> S.sign ~context) ?context sk ~message
 
   let verify ?context sg ~message pk = S.verify ?context pk ~message sg
   let secret_key_of_seed = S.private_key_of_seed

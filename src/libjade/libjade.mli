@@ -99,10 +99,29 @@ module Mldsa87 : Ml_dsa.S
     [verify]); {!Native} those of the C interface that implementations share
     (NIST's [api.h]: [keypair], [enc], [dec]; [keypair], [signature],
     [verify]). Each view's types are those of the module it shows: a key
-    made through one view serves in the others. *)
+    made through one view serves in the others.
 
-(** FIPS 203 and FIPS 204. *)
-module Fips : sig
+    Both standards keep randomness out of the caller's hands: FIPS 203 and
+    FIPS 204 have the cryptographic module generate it, and [api.h]'s
+    functions call a [randombytes] that the application links in once. A
+    view is applied, once, to the random generator it draws from, and its
+    key generation, encapsulation and signing take no randomness argument.
+    This makes the generator part of the view, not of each call; it does not
+    make it an approved RBG, which this package cannot vouch for. *)
+
+(** A random generator: [generate n] is [Some s], [n] bytes, or [None] if it
+    failed. Both views turn [None], and bytes of another length, into
+    [Error Rng_failure], FIPS's ⊥. FIPS 203 and FIPS 204 require an approved
+    RBG (SP 800-90A, -90B and -90C) with a security strength of at least 128,
+    192 or 256 bits for ML-KEM-512, -768 or -1024, and of at least 192 or 256
+    bits for ML-DSA-65 or -87 (ML-DSA-44: 128, and 192 to keep category 2);
+    choosing one is the application's responsibility. *)
+module type RNG = sig
+  val generate : int -> string option
+end
+
+(** FIPS 203 and FIPS 204, drawing from the generator it is applied to. *)
+module Fips (_ : RNG) : sig
   module Mlkem512 :
     Ml_kem.Fips.S
       with type encapsulation_key = Mlkem512.encapsulation_key
@@ -138,8 +157,8 @@ module Fips : sig
        and type signature = Mldsa87.signature
 end
 
-(** The native C interface. *)
-module Native : sig
+(** The native C interface, drawing from the generator it is applied to. *)
+module Native (_ : RNG) : sig
   module Mlkem512 :
     Ml_kem.Native.S
       with type public_key = Mlkem512.encapsulation_key

@@ -5,6 +5,8 @@
 
 module Ml_kem = Ml_kem
 module Ml_dsa = Ml_dsa
+
+module type RNG = Views.RNG
 module Mlkem512 = Kem.Make (Raw512)
 module Mlkem768 = Kem.Make (Raw768)
 module Mlkem1024 = Kem.Make (Raw1024)
@@ -12,22 +14,22 @@ module Mldsa44 = Dsa.Make (Raw_dsa44)
 module Mldsa65 = Dsa.Make (Raw_dsa65)
 module Mldsa87 = Dsa.Make (Raw_dsa87)
 
-module Fips = struct
-  module Mlkem512 = Views.Kem_fips (Mlkem512)
-  module Mlkem768 = Views.Kem_fips (Mlkem768)
-  module Mlkem1024 = Views.Kem_fips (Mlkem1024)
-  module Mldsa44 = Views.Dsa_fips (Mldsa44)
-  module Mldsa65 = Views.Dsa_fips (Mldsa65)
-  module Mldsa87 = Views.Dsa_fips (Mldsa87)
+module Fips (R : RNG) = struct
+  module Mlkem512 = Views.Kem_fips (R) (Mlkem512)
+  module Mlkem768 = Views.Kem_fips (R) (Mlkem768)
+  module Mlkem1024 = Views.Kem_fips (R) (Mlkem1024)
+  module Mldsa44 = Views.Dsa_fips (R) (Mldsa44)
+  module Mldsa65 = Views.Dsa_fips (R) (Mldsa65)
+  module Mldsa87 = Views.Dsa_fips (R) (Mldsa87)
 end
 
-module Native = struct
-  module Mlkem512 = Views.Kem_native (Mlkem512)
-  module Mlkem768 = Views.Kem_native (Mlkem768)
-  module Mlkem1024 = Views.Kem_native (Mlkem1024)
-  module Mldsa44 = Views.Dsa_native (Mldsa44)
-  module Mldsa65 = Views.Dsa_native (Mldsa65)
-  module Mldsa87 = Views.Dsa_native (Mldsa87)
+module Native (R : RNG) = struct
+  module Mlkem512 = Views.Kem_native (R) (Mlkem512)
+  module Mlkem768 = Views.Kem_native (R) (Mlkem768)
+  module Mlkem1024 = Views.Kem_native (R) (Mlkem1024)
+  module Mldsa44 = Views.Dsa_native (R) (Mldsa44)
+  module Mldsa65 = Views.Dsa_native (R) (Mldsa65)
+  module Mldsa87 = Views.Dsa_native (R) (Mldsa87)
 end
 
 module For_testing = struct

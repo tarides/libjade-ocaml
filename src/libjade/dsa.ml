@@ -10,6 +10,7 @@ module Make (R : Raw_dsa.S) : Ml_dsa.S = struct
     | Invalid_encoding of string
     | Context_too_long of int
     | Signing_failed
+    | Rng_failure
 
   let pp_error = Ml_dsa.pp_error
 

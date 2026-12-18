@@ -7,10 +7,11 @@
     parameter-set modules of the opam package [mlkem] ([Mlkem.Mlkem768] and
     its siblings), plus {!S.backend} and {!S.available}. [mlkem] names the
     shared secret key [shared_secret] and returns the pairs the other way
-    round, and its error type has the constructors of {!error} but is a
-    distinct type. Where [hpke] expects [mlkem]'s names, a three-line adapter
-    renames the shared secret key and swaps the result of {!S.encapsulate},
-    as the README shows.
+    round, and its error type has the constructors of {!error} except
+    {!Rng_failure} (which only the views return) but is a distinct type.
+    Where [hpke] expects [mlkem]'s names, a three-line adapter renames the
+    shared secret key and swaps the result of {!S.encapsulate}, as the README
+    shows.
 
     {!Fips} and {!Native} hold the module types of the two views of the same
     code: the names, operation names and orders of FIPS 203 ([keygen],
@@ -27,12 +28,18 @@ type error =
       (** An input of the wrong length: [what] names it. *)
   | Invalid_encoding of string
       (** An input of the right length that fails a FIPS 203 input check. *)
+  | Rng_failure
+      (** The random generator of a view ({!Libjade.RNG}) failed, or gave
+          bytes of the wrong length: FIPS 203's ⊥ for a failure of random bit
+          generation. The modules of type {!S}, which take [~random], never
+          return it. *)
 
 let pp_error ppf = function
   | Invalid_length { what; expected; actual } ->
       Format.fprintf ppf "invalid %s length: expected %d bytes, got %d" what
         expected actual
   | Invalid_encoding what -> Format.fprintf ppf "invalid %s encoding" what
+  | Rng_failure -> Format.pp_print_string ppf "random bit generation failed"
 
 type keypair = {
   encapsulation_key : string;
@@ -57,6 +64,7 @@ module type S = sig
   type nonrec error = error =
     | Invalid_length of { what : string; expected : int; actual : int }
     | Invalid_encoding of string
+    | Rng_failure
 
   val pp_error : Format.formatter -> error -> unit
   (** [pp_error] formats an error for humans. *)
@@ -187,6 +195,7 @@ module Fips = struct
     type nonrec error = error =
       | Invalid_length of { what : string; expected : int; actual : int }
       | Invalid_encoding of string
+      | Rng_failure
 
     val pp_error : Format.formatter -> error -> unit
 
@@ -211,19 +220,16 @@ module Fips = struct
     (** 32 bytes. *)
 
     val keygen :
-      random:(int -> string) -> unit -> encapsulation_key * decapsulation_key
-    (** [keygen ~random ()] is ML-KEM.KeyGen (FIPS 203, Algorithm 19):
-        [(ek, dk)], from the 64 bytes [random 64]. [random n] must return [n]
-        cryptographically secure random bytes; another length raises
-        [Invalid_argument]. *)
+      unit -> (encapsulation_key * decapsulation_key, error) result
+    (** [keygen ()] is ML-KEM.KeyGen (FIPS 203, Algorithm 19): [(ek, dk)],
+        with [d || z] drawn from the view's random generator, or
+        [Error Rng_failure] (FIPS 203's ⊥) if it fails. *)
 
     val encaps :
-      random:(int -> string) ->
-      encapsulation_key ->
-      shared_secret_key * ciphertext
-    (** [encaps ~random ek] is ML-KEM.Encaps (Algorithm 20): [(K, c)], with
-        the 32 bytes [random 32] as m. [random] must be cryptographically
-        secure: whoever predicts m computes K. *)
+      encapsulation_key -> (shared_secret_key * ciphertext, error) result
+    (** [encaps ek] is ML-KEM.Encaps (Algorithm 20): [(K, c)], with m drawn
+        from the view's random generator, or [Error Rng_failure] if it
+        fails. *)
 
     val decaps : decapsulation_key -> ciphertext -> shared_secret_key
     (** [decaps dk c] is ML-KEM.Decaps (Algorithm 21); a ciphertext not made
@@ -317,6 +323,7 @@ module Native = struct
     type nonrec error = error =
       | Invalid_length of { what : string; expected : int; actual : int }
       | Invalid_encoding of string
+      | Rng_failure
 
     val pp_error : Format.formatter -> error -> unit
 
@@ -341,16 +348,14 @@ module Native = struct
     val shared_secret_size : int
     (** 32 bytes. *)
 
-    val keypair : random:(int -> string) -> unit -> public_key * secret_key
-    (** [keypair ~random ()] is [(pk, sk)], from the 64 bytes [random 64] (the
-        coins of [crypto_kem_keypair]). [random n] must return [n]
-        cryptographically secure random bytes; another length raises
-        [Invalid_argument]. *)
+    val keypair : unit -> (public_key * secret_key, error) result
+    (** [keypair ()] is [(pk, sk)], with its coins drawn from the view's
+        random generator (as [crypto_kem_keypair] draws them from
+        [randombytes]), or [Error Rng_failure] if it fails. *)
 
-    val enc : random:(int -> string) -> public_key -> ciphertext * shared_secret
-    (** [enc ~random pk] is [(ct, ss)], with the 32 bytes [random 32] as
-        coins. [random] must be cryptographically secure: whoever predicts the
-        coins computes the shared secret. *)
+    val enc : public_key -> (ciphertext * shared_secret, error) result
+    (** [enc pk] is [(ct, ss)], with its coins drawn from the view's random
+        generator, or [Error Rng_failure] if it fails. *)
 
     val dec : ciphertext -> secret_key -> shared_secret
     (** [dec ct sk] is the shared secret of [ct]; a ciphertext not made for

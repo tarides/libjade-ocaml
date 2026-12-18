@@ -25,8 +25,8 @@ prose, "libjade" alone means the upstream library; the binding is "the
   `public_key`/`private_key`. Otherwise the interfaces follow ocaml-pq's
   `mlkem` and `mldsa`, plus `backend` and `available`.
 - `Libjade.Ml_kem.S` differs from `mlkem` (`Mlkem.Mlkem768`) only by
-  those names and orders, and by its error type, which has the same
-  constructors but is distinct; `Libjade.Ml_dsa.S` differs from `mldsa`
+  those names and orders, and by its error type, which is distinct and has
+  one more constructor, `Rng_failure`, that only the views return; `Libjade.Ml_dsa.S` differs from `mldsa`
   (`Mldsa.Mldsa65`) by them and by what libjade imposes: private keys from
   their 32-byte seed only (libjade cannot derive the public key of an
   expanded key, nor check one), `private_key_to_seed : private_key ->
@@ -35,9 +35,13 @@ prose, "libjade" alone means the upstream library; the binding is "the
   standard's names, operation names included (the user's decision, option
   B): FIPS `keygen`/`encaps`/`decaps`, `keygen`/`sign`/`verify`; native
   (NIST `api.h`) `keypair`/`enc`/`dec`, `keypair`/`signature`/`verify`, with
-  arguments and results in each standard's order. Their module types are
-  `Ml_kem.Fips.S`, `Ml_kem.Native.S` and so on; they share their types with
-  the main modules. `Libjade_for_testing.Fips` and `.Native` do the same for
+  arguments and results in each standard's order. Both are functors over a
+  `Libjade.RNG` (`generate : int -> string option`), applied once: as FIPS
+  has the module generate randomness and `api.h` calls `randombytes`, the
+  views' key generation, encapsulation and signing take no randomness, and a
+  failing generator gives `Error Rng_failure` (FIPS's ⊥). Their module types
+  are `Ml_kem.Fips.S`, `Ml_kem.Native.S` and so on; they share their types
+  with the main modules. `Libjade_for_testing.Fips` and `.Native` do the same for
   the deterministic entry points (`*_internal`, `*_derand`). `views.ml`
   holds the adapters; `test/test_views.ml` checks them byte for byte. A
   common interface with the other OCaml PQC libraries must be a standard (de

@@ -2,10 +2,29 @@
    deterministic counterparts in Libjade_for_testing) against the modules
    they show: on the same seeds and randomness, every view gives the same
    bytes. Keys made by the main modules are passed to the views' functions,
-   which compiles only if the views share their types. *)
+   which compiles only if the views share their types. The views are applied
+   to a test generator whose answers each test sets, and which counts its
+   calls: a failing generator, or one that gives the wrong length, must give
+   Rng_failure, and a context that is too long must be refused before the
+   generator is called. *)
 
 let bytes = Alcotest.testable Ohex.pp String.equal
 let get = Result.get_ok
+let source : (int -> string option) ref = ref (fun _ -> None)
+let calls = ref 0
+
+module Test_rng = struct
+  let generate n =
+    incr calls;
+    !source n
+end
+
+module Fips = Libjade.Fips (Test_rng)
+module Native = Libjade.Native (Test_rng)
+
+(* The generator gives [s], whatever it is asked for. *)
+let giving s = source := fun _ -> Some s
+let failing () = source := fun _ -> None
 
 (* Not random: a reproducible byte stream. *)
 let stream seed =
@@ -54,20 +73,22 @@ let kem (type ek dk ct k)
     Alcotest.check bytes "native sk" expanded (N.secret_key_to_octets dk);
     Alcotest.check bytes "native seed" seed (N.secret_key_to_seed dk);
     (* Key generation from the same randomness. *)
-    let ek', _ = F.keygen ~random:(fun _ -> seed) () in
+    giving seed;
+    let ek', _ = get (F.keygen ()) in
     Alcotest.check bytes "FIPS keygen" ek_octets
       (F.encapsulation_key_to_octets ek');
-    let pk', _ = N.keypair ~random:(fun _ -> seed) () in
+    let pk', _ = get (N.keypair ()) in
     Alcotest.check bytes "native keypair" ek_octets
       (N.public_key_to_octets pk');
     (* Encapsulation and decapsulation, in each view's order. *)
     let k, c = K.encapsulate ~random:(fun _ -> m) ek in
     let k_octets = K.shared_secret_key_to_octets k in
     let c_octets = K.ciphertext_to_octets c in
-    let fk, fc = F.encaps ~random:(fun _ -> m) ek in
+    giving m;
+    let fk, fc = get (F.encaps ek) in
     Alcotest.check bytes "FIPS K" k_octets (F.shared_secret_key_to_octets fk);
     Alcotest.check bytes "FIPS c" c_octets (F.ciphertext_to_octets fc);
-    let nct, nss = N.enc ~random:(fun _ -> m) ek in
+    let nct, nss = get (N.enc ek) in
     Alcotest.check bytes "native ct" c_octets (N.ciphertext_to_octets nct);
     Alcotest.check bytes "native ss" k_octets (N.shared_secret_to_octets nss);
     Alcotest.check bytes "FIPS decaps" k_octets
@@ -100,6 +121,20 @@ let kem (type ek dk ct k)
     Alcotest.(check bool) "check_decapsulation_key" true
       (FI.check_decapsulation_key expanded)
   done;
+  let rng_failure what = function
+    | Error Libjade.Ml_kem.Rng_failure -> ()
+    | _ -> Alcotest.failf "%s: no Rng_failure" what
+  in
+  let dk = get (K.decapsulation_key_of_seed (String.make 64 's')) in
+  let ek = K.encapsulation_key_of_decapsulation_key dk in
+  failing ();
+  rng_failure "FIPS keygen" (F.keygen ());
+  rng_failure "FIPS encaps" (F.encaps ek);
+  rng_failure "native keypair" (N.keypair ());
+  rng_failure "native enc" (N.enc ek);
+  giving (String.make 31 'm');
+  rng_failure "FIPS encaps, 31 bytes" (F.encaps ek);
+  rng_failure "native enc, 31 bytes" (N.enc ek);
   match ND.keypair_derand ~coins:(String.make 63 'c') with
   | Error
       (Libjade.Ml_kem.Invalid_length
@@ -136,19 +171,21 @@ let dsa (type pk sk sg)
     Alcotest.check bytes "native pk" pk_octets
       N.(public_key_to_octets (public_key_of_secret_key sk));
     Alcotest.check bytes "native sk" sk_octets (N.secret_key_to_octets sk);
-    let fpk, _ = F.keygen ~random:(fun _ -> xi) () in
+    giving xi;
+    let fpk, _ = get (F.keygen ()) in
     Alcotest.check bytes "FIPS keygen" pk_octets (F.public_key_to_octets fpk);
-    let npk, _ = N.keypair ~random:(fun _ -> xi) () in
+    let npk, _ = get (N.keypair ()) in
     Alcotest.check bytes "native keypair" pk_octets
       (N.public_key_to_octets npk);
     let s = get (K.sign ~context ~random:(fun _ -> rnd) sk ~message) in
     let s_octets = K.signature_to_octets s in
     Alcotest.check bytes "FIPS sign" s_octets
       (F.signature_to_octets
-         (get (F.sign ~context ~random:(fun _ -> rnd) sk ~message)));
+         (giving rnd;
+          get (F.sign ~context sk ~message)));
     Alcotest.check bytes "native signature" s_octets
       (N.signature_to_octets
-         (get (N.signature ~context ~random:(fun _ -> rnd) ~message sk)));
+         (get (N.signature ~context ~message sk)));
     Alcotest.check bytes "FIPS sign_deterministic"
       (K.signature_to_octets (get (K.sign_deterministic ~context sk ~message)))
       (F.signature_to_octets (get (F.sign_deterministic ~context sk ~message)));
@@ -181,10 +218,33 @@ let dsa (type pk sk sg)
     Alcotest.(check bool)
       "native derand verify" true
       (ND.verify ~signature:s_octets ~message ~context ~public_key:pk_octets)
-  done
+  done;
+  let rng_failure what = function
+    | Error Libjade.Ml_dsa.Rng_failure -> ()
+    | _ -> Alcotest.failf "%s: no Rng_failure" what
+  in
+  let sk = get (K.private_key_of_seed (String.make 32 'x')) in
+  let message = "message" in
+  failing ();
+  rng_failure "FIPS keygen" (F.keygen ());
+  rng_failure "FIPS sign" (F.sign sk ~message);
+  rng_failure "native keypair" (N.keypair ());
+  rng_failure "native signature" (N.signature ~message sk);
+  giving (String.make 31 'r');
+  rng_failure "FIPS sign, 31 bytes" (F.sign sk ~message);
+  (* A context too long is refused before the generator is called. *)
+  let long = String.make 256 'c' in
+  let before = !calls in
+  (match
+     (F.sign ~context:long sk ~message, N.signature ~context:long ~message sk)
+   with
+  | ( Error (Libjade.Ml_dsa.Context_too_long 256),
+      Error (Libjade.Ml_dsa.Context_too_long 256) ) ->
+      ()
+  | _ -> Alcotest.fail "a context of 256 bytes was not refused");
+  Alcotest.(check int) "no draw for a context too long" before !calls
 
 let () =
-  let open Libjade in
   let module T = Libjade_for_testing in
   Alcotest.run "libjade views"
     [
@@ -192,7 +252,7 @@ let () =
         [
           Alcotest.test_case "ML-KEM-512" `Quick
             (kem
-               (module Mlkem512)
+               (module Libjade.Mlkem512)
                (module Fips.Mlkem512)
                (module Native.Mlkem512)
                (module T.Mlkem512)
@@ -200,7 +260,7 @@ let () =
                (module T.Native.Mlkem512));
           Alcotest.test_case "ML-KEM-768" `Quick
             (kem
-               (module Mlkem768)
+               (module Libjade.Mlkem768)
                (module Fips.Mlkem768)
                (module Native.Mlkem768)
                (module T.Mlkem768)
@@ -208,7 +268,7 @@ let () =
                (module T.Native.Mlkem768));
           Alcotest.test_case "ML-KEM-1024" `Quick
             (kem
-               (module Mlkem1024)
+               (module Libjade.Mlkem1024)
                (module Fips.Mlkem1024)
                (module Native.Mlkem1024)
                (module T.Mlkem1024)
@@ -219,7 +279,7 @@ let () =
         [
           Alcotest.test_case "ML-DSA-44" `Quick
             (dsa
-               (module Mldsa44)
+               (module Libjade.Mldsa44)
                (module Fips.Mldsa44)
                (module Native.Mldsa44)
                (module T.Mldsa44)
@@ -227,7 +287,7 @@ let () =
                (module T.Native.Mldsa44));
           Alcotest.test_case "ML-DSA-65" `Quick
             (dsa
-               (module Mldsa65)
+               (module Libjade.Mldsa65)
                (module Fips.Mldsa65)
                (module Native.Mldsa65)
                (module T.Mldsa65)
@@ -235,7 +295,7 @@ let () =
                (module T.Native.Mldsa65));
           Alcotest.test_case "ML-DSA-87" `Quick
             (dsa
-               (module Mldsa87)
+               (module Libjade.Mldsa87)
                (module Fips.Mldsa87)
                (module Native.Mldsa87)
                (module T.Mldsa87)

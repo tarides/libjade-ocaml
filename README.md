@@ -96,8 +96,9 @@ module follows its own standard.
 The price: these modules do not drop in where `mlkem`'s interface is
 expected. `hpke`'s ML-KEM functor uses only `shared_secret` and `encapsulate`;
 a functor gives it `mlkem`'s names and order (`test/test_api.ml` applies it to
-`hpke`'s module type). `generate` keeps FIPS 203's order, and `error` has
-`mlkem`'s constructors but is a distinct type:
+`hpke`'s module type). `generate` keeps FIPS 203's order, and `error` is a
+distinct type, with one more constructor, `Rng_failure`, that only the views
+below return:
 
 ```ocaml
 module Mlkem_names (K : Libjade.Ml_kem.S) = struct
@@ -110,14 +111,32 @@ end
 
 **Views under each standard's names.** Beside these modules, `Libjade.Fips`
 and `Libjade.Native` show the same six parameter sets under the names of a
-standard, operation names included, with arguments and results in its order:
+standard, operation names included, with arguments and results in its order.
+Both are functors over a random generator, `Libjade.RNG`, applied once:
+
+```ocaml
+module Rng = struct
+  let generate n =
+    match Mirage_crypto_rng.generate n with
+    | s -> Some s
+    | exception _ -> None (* for instance, not seeded *)
+end
+
+module Fips = Libjade.Fips (Rng)
+
+let () =
+  Mirage_crypto_rng_unix.use_default ();
+  match Fips.Mlkem768.keygen () with
+  | Ok (ek, dk) -> ignore (ek, dk)
+  | Error e -> Format.eprintf "%a@." Fips.Mlkem768.pp_error e
+```
 
 | | `Libjade.Fips` (FIPS 203 / 204) | `Libjade.Native` (NIST `api.h`, libjade, mlkem-native, mldsa-native, liboqs) |
 | --- | --- | --- |
 | ML-KEM keys | `encapsulation_key`, `decapsulation_key` | `public_key`, `secret_key` |
-| ML-KEM operations | `keygen` → `(ek, dk)`, `encaps ek` → `(k, c)`, `decaps dk c` | `keypair` → `(pk, sk)`, `enc pk` → `(ct, ss)`, `dec ct sk` |
+| ML-KEM operations | `keygen ()` → `(ek, dk)`, `encaps ek` → `(k, c)`, `decaps dk c` | `keypair ()` → `(pk, sk)`, `enc pk` → `(ct, ss)`, `dec ct sk` |
 | ML-DSA keys | `public_key`, `private_key` | `public_key`, `secret_key` |
-| ML-DSA operations | `keygen`, `sign sk ~message`, `verify pk ~message sigma`, `sign_deterministic` | `keypair`, `signature ~message sk`, `verify sig ~message pk` |
+| ML-DSA operations | `keygen ()`, `sign sk ~message`, `verify pk ~message sigma`, `sign_deterministic` | `keypair ()`, `signature ~message sk`, `verify sig ~message pk` |
 | Deterministic (`Libjade_for_testing`) | `keygen_internal ~d ~z`, `encaps_internal ~m`, `decaps_internal`; `keygen_internal ~xi`, `sign ~rnd` | `keypair_derand ~coins`, `enc_derand ~coins`, `dec`; `keypair_internal ~seed`, `signature ~rnd` |
 
 A common interface between the OCaml ML-KEM and ML-DSA libraries should be
@@ -129,6 +148,18 @@ result, each view follows its own. FIPS 203's overview (Section 3) writes
 `(c, K)` for ML-KEM.Encaps, but its Algorithms 17 and 20 return `(K, c)`, and
 the FIPS view follows the algorithms. `api.h` has no deterministic signing,
 so the native view has none.
+
+Neither standard lets the caller pass randomness. FIPS 203 and FIPS 204 have
+the cryptographic module generate it, with an approved RBG, and keep the
+derandomized internal functions for testing; `api.h`'s functions call a
+`randombytes` that the application links in once. So the views draw from the
+generator they are applied to: key generation, encapsulation and signing
+take no randomness argument and return a `result`, with `Error Rng_failure`
+(FIPS's ⊥) when the generator fails or gives the wrong length; signing checks
+the context before drawing, as FIPS 204's Algorithm 2 does. This puts the
+generator in the view, not in each call. It does not make it an approved RBG:
+choosing one, of the strength FIPS requires for the parameter set, is the
+application's responsibility, and the package is not a validated module.
 
 **ML-DSA private keys come only from their seed.** A private key is made by
 `generate` or from its 32-byte seed ξ, which FIPS 204 (Section 3.6.3) allows

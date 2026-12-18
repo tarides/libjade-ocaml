@@ -18,8 +18,8 @@
     - {!S.signature_of_octets} checks the length only: a signature with a
       malformed hint is rejected by {!S.verify}, as FIPS 204 requires;
     - {!S.backend} and {!S.available}, as for ML-KEM;
-    - {!error} has the constructors of [mldsa]'s error type but is a distinct
-      type.
+    - {!error} has the constructors of [mldsa]'s error type, plus
+      {!Rng_failure}, which only the views return, but is a distinct type.
 
     Signing is ML-DSA.Sign of FIPS 204 (pure ML-DSA, with a context string),
     hedged by default. HashML-DSA and external mu are not provided: libjade
@@ -55,6 +55,11 @@ type error =
       (** The signing loop reached libjade's iteration bound (9361 iterations
           for ML-DSA-87, more for the others; FIPS 204 requires at least 814).
           Reaching it is negligibly unlikely. *)
+  | Rng_failure
+      (** The random generator of a view ({!Libjade.RNG}) failed, or gave
+          bytes of the wrong length: FIPS 204's ⊥ for a failure of random bit
+          generation. The modules of type {!S}, which take [~random], never
+          return it. *)
 
 let pp_error ppf = function
   | Invalid_length { what; expected; actual } ->
@@ -65,6 +70,7 @@ let pp_error ppf = function
       Format.fprintf ppf "context of %d bytes, longer than 255" n
   | Signing_failed ->
       Format.pp_print_string ppf "signing reached its iteration bound"
+  | Rng_failure -> Format.pp_print_string ppf "random bit generation failed"
 
 type keypair = { public_key : string; expanded_private_key : string }
 (** The result of {!DERAND.keygen}. *)
@@ -85,6 +91,7 @@ module type S = sig
     | Invalid_encoding of string
     | Context_too_long of int
     | Signing_failed
+    | Rng_failure
 
   val pp_error : Format.formatter -> error -> unit
   (** [pp_error] formats an error for humans. *)
@@ -230,6 +237,7 @@ module Fips = struct
       | Invalid_encoding of string
       | Context_too_long of int
       | Signing_failed
+      | Rng_failure
 
     val pp_error : Format.formatter -> error -> unit
 
@@ -249,21 +257,21 @@ module Fips = struct
     val signature_size : int
     (** 2420, 3309 or 4627 bytes for ML-DSA-44, -65 or -87. *)
 
-    val keygen : random:(int -> string) -> unit -> public_key * private_key
-    (** [keygen ~random ()] is ML-DSA.KeyGen (FIPS 204, Algorithm 1):
-        [(pk, sk)], from the 32 bytes [random 32] as xi. [random n] must
-        return [n] cryptographically secure random bytes; another length
-        raises [Invalid_argument]. *)
+    val keygen : unit -> (public_key * private_key, error) result
+    (** [keygen ()] is ML-DSA.KeyGen (FIPS 204, Algorithm 1): [(pk, sk)], with
+        xi drawn from the view's random generator, or [Error Rng_failure]
+        (FIPS 204's ⊥) if it fails. *)
 
     val sign :
       ?context:string ->
-      random:(int -> string) ->
       private_key ->
       message:string ->
       (signature, error) result
-    (** [sign ?context ~random sk ~message] is ML-DSA.Sign(sk, M, ctx)
-        (Algorithm 2), hedged, with the 32 bytes [random 32] as rnd. The
-        context defaults to [""] and holds at most 255 bytes. *)
+    (** [sign ?context sk ~message] is ML-DSA.Sign(sk, M, ctx) (Algorithm 2),
+        hedged, with rnd drawn from the view's random generator. As in
+        Algorithm 2, the context is checked first: more than 255 bytes give
+        [Error (Context_too_long n)] without drawing; then a failure of the
+        generator gives [Error Rng_failure]. The context defaults to [""]. *)
 
     val sign_deterministic :
       ?context:string ->
@@ -358,6 +366,7 @@ module Native = struct
       | Invalid_encoding of string
       | Context_too_long of int
       | Signing_failed
+      | Rng_failure
 
     val pp_error : Format.formatter -> error -> unit
 
@@ -377,20 +386,20 @@ module Native = struct
     val signature_size : int
     (** 2420, 3309 or 4627 bytes for ML-DSA-44, -65 or -87. *)
 
-    val keypair : random:(int -> string) -> unit -> public_key * secret_key
-    (** [keypair ~random ()] is [(pk, sk)], from the 32 bytes [random 32] as
-        seed. [random n] must return [n] cryptographically secure random
-        bytes; another length raises [Invalid_argument]. *)
+    val keypair : unit -> (public_key * secret_key, error) result
+    (** [keypair ()] is [(pk, sk)], with its seed drawn from the view's random
+        generator, or [Error Rng_failure] if it fails. *)
 
     val signature :
       ?context:string ->
-      random:(int -> string) ->
       message:string ->
       secret_key ->
       (signature, error) result
-    (** [signature ?context ~random ~message sk] is the hedged signature of
-        [message], with the 32 bytes [random 32] as rnd. The context defaults
-        to [""] and holds at most 255 bytes. *)
+    (** [signature ?context ~message sk] is the hedged signature of
+        [message], with rnd drawn from the view's random generator. A context
+        of more than 255 bytes gives [Error (Context_too_long n)] without
+        drawing; a failure of the generator gives [Error Rng_failure]. The
+        context defaults to [""]. *)
 
     val verify :
       ?context:string -> signature -> message:string -> public_key -> bool

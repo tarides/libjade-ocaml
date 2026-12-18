@@ -10,6 +10,7 @@ module Make (R : Raw.S) = struct
   type nonrec error = Ml_kem.error =
     | Invalid_length of { what : string; expected : int; actual : int }
     | Invalid_encoding of string
+    | Rng_failure
 
   let pp_error = Ml_kem.pp_error
 

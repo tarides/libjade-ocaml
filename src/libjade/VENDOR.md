@@ -2,7 +2,7 @@
 
 The files under `vendor/` are copied unmodified from
 [formosa-libjade](https://github.com/formosa-crypto/formosa-libjade),
-commit `202256f392c2fb2a9b3fbf97a019a49b4b901e7f` (2026-12-11), by `scripts/vendor-libjade.sh`.
+commit `6446919bd12b2c280ff3c0ec7cb5ca8f219ed1e8` (2026-12-23), by `scripts/vendor-libjade.sh`.
 `scripts/check-provenance.sh` checks that they still match that commit.
 
 They are licensed under CC0-1.0 OR Apache-2.0 (`vendor/LICENSE`).
@@ -15,9 +15,9 @@ They are licensed under CC0-1.0 OR Apache-2.0 (`vendor/LICENSE`).
 | `asm/mlkem/avx2/mlkem512_avx2_sct.s` | `18266cd1abc728c28ab6af22a53aaa8f7d96d5d5fdd1c9f46a68bb42b40e0e5b` |
 | `asm/mlkem/avx2/mlkem768_avx2_sct.s` | `96555b008b199904bda2fbb94e7a0adebf41b03ec579a3d8a54335ee441cd4ff` |
 | `asm/mlkem/avx2/mlkem1024_avx2_sct.s` | `9294f7353d2af51cc1baa0a2798d0f60c4f341dec71cffdd44598d44854afc09` |
-| `asm/mldsa/avx2/mldsa44_avx2_sct.s` | `18f25861cbc0bdf9087755b2440a926643720a805becea8b7c3db5131662b741` |
-| `asm/mldsa/avx2/mldsa65_avx2_sct.s` | `f8c41658ff7bfce16fb761c01029fbd525bad95f13038ae780070a4670b41b6c` |
-| `asm/mldsa/avx2/mldsa87_avx2_sct.s` | `bc0c500a28ba36f8f77694ce15c4be9bfde2dee6a56e56fdb2f4fddedf48f97b` |
+| `asm/mldsa/avx2/mldsa44_avx2_sct.s` | `792973a5a904b95c2fdf166adf70c9325797f3ea9603768cb83be060ece52c93` |
+| `asm/mldsa/avx2/mldsa65_avx2_sct.s` | `c1a571055b397d62d6924e96fd018d13f6ab6689e84a1f179afebd014d5f5954` |
+| `asm/mldsa/avx2/mldsa87_avx2_sct.s` | `a0b97055a45c8c21d52a2d18f42cb88a1bb7c1cdd68d72e84cda3233e63e9973` |
 | `src/include/mlkem512.h` | `1bafe0e4bfb301ac2092f3066d103ade20f210bad279bbe4333a1900c8615e49` |
 | `src/include/mlkem768.h` | `392988eb0e7836242eef4b9b69b4331c0f598545914054a506e87764db06bafb` |
 | `src/include/mlkem1024.h` | `1f46f8571a57eb825d96719ef33e8acf6269d86b466d2c1266d983352bc91ce2` |

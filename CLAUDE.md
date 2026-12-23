@@ -148,8 +148,9 @@ the `@memcheck`/`@ct` aliases need Valgrind; `--rebuild` needs `jasmin`
   declassifies secret-derived values by design, so Valgrind reports there;
   `scripts/check-ct-mldsa.sh` maps each report to a Jasmin line and allows
   only the lines tied to a `#declassify`. A re-pin that moves those lines
-  (PR #134 removes some declassifications) updates the list, each line with
-  its reason; never add a line without finding its `#declassify`.
+  updates the list, each line with its reason; never add a line without
+  finding its `#declassify`. The test marks K, s1, s2, t0 and rnd secret:
+  everything in the private key but rho and tr.
 - The package must keep building on OCaml 4.14 (CI tests 4.14 and 5); OCaml
   5-only tests go behind `build_if (>= %{ocaml_version} 5.0)`: in a `test` stanza,
   `enabled_if` only skips the run, and the executable is still compiled.
@@ -171,12 +172,15 @@ the `@memcheck`/`@ct` aliases need Valgrind; `--rebuild` needs `jasmin`
   their input checks), but only the safety of the standalone `check_pk` and
   `check_sk`.
 - libjade's ML-DSA proves correctness of the internal functions (keygen,
-  sign, verify) and safety of the exports; `sign` requires the s1 and s2
-  coefficients in [-eta, eta] and checks nothing, which is why expanded
-  private keys cannot be imported. It exposes pure ML-DSA only (no
-  HashML-DSA, external mu or internal entry points). Upstream PR #134 (open)
-  regenerates the ML-DSA assembly with fewer declassifications, same API.
-  SLH-DSA (FIPS 205) is in open upstream PRs (#129-#132).
+  sign, verify), with what they leak, and safety of the exports; `sign`
+  requires the s1 and s2 coefficients in [-eta, eta] and checks nothing,
+  which is why expanded private keys cannot be imported. It exposes pure
+  ML-DSA only (no HashML-DSA, external mu or internal entry points). Since
+  upstream PR #134 (pinned from 2026-12-23), signing no longer declassifies
+  t0 and key generation declassifies only whether each s1/s2 candidate is
+  accepted; `mldsa<n>.h` still says otherwise for t0. Its proofs use
+  unreleased Jasmin compilers (main, safety-assert2), its assembly the
+  2026.09.0 release. SLH-DSA (FIPS 205) is in open upstream PRs (#129-#132).
 - libjade proves IND-CCA of its ML-KEM specification for 768 and 1024 only,
   and no theorem carries it to the code (ProvSec claim `functional`).
 - libjade's largest ML-KEM stack frame is about 25 KB; signing with ML-DSA-87

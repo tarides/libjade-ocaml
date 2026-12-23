@@ -16,8 +16,8 @@
    for a clean one.
 
    With the argument "mldsa44", "mldsa65" or "mldsa87", the program signs
-   with ML-DSA instead, with K, s1, s2 and rnd secret. libjade's signing loop
-   declassifies values derived from them by design, so memcheck reports
+   with ML-DSA instead, with K, s1, s2, t0 and rnd secret. libjade's signing
+   loop declassifies values derived from them by design, so memcheck reports
    there: scripts/check-ct-mldsa.sh, not @ct, runs these and checks that every
    report is at one of those declassifications. *)
 
@@ -97,17 +97,17 @@ external sign87 : bytes -> string -> string -> string -> string -> int
   = "libjade_mldsa87_sign"
 [@@noalloc]
 
-(* ML-DSA signing: K (bytes 32-63), s1 and s2 (from byte 128, l + k packed
-   polynomials of [poly] bytes) and rnd are secret. rho and tr are public, and
-   t0 is declassified by libjade (see its header). *)
-let run_dsa ~poly ~polys ~raw_sign (module D : DSA) =
+(* ML-DSA signing: K (bytes 32-63), s1, s2 and t0 (from byte 128 to the end)
+   and rnd are secret; rho and tr (bytes 0-31 and 64-127) are public. libjade
+   no longer declassifies t0 (upstream PR #134). *)
+let run_dsa ~raw_sign (module D : DSA) =
   let { D.private_key = sk; _ } = get (D.keygen_internal ~xi:(bytes_of 32 'x'))
   in
   let rnd = bytes_of 32 'r' and message = "message" and context = "context" in
   let s =
     get (D.sign ~private_key:sk ~message ~context ~rnd)
   in
-  let sk' = with_secrets sk [ (32, 32); (128, poly * polys) ] in
+  let sk' = with_secrets sk [ (32, 32); (128, String.length sk - 128) ] in
   let rnd' = with_secrets rnd [ (0, 32) ] in
   let out = Bytes.create D.signature_size in
   (* The one branch on a secret-derived value here: on sign's result, which
@@ -120,18 +120,15 @@ let run_dsa ~poly ~polys ~raw_sign (module D : DSA) =
 let () =
   (match Sys.argv with
   | [| _; "mldsa44" |] ->
-      run_dsa ~poly:96 ~polys:8 ~raw_sign:sign44
-        (module Libjade_for_testing.Fips.Mldsa44);
+      run_dsa ~raw_sign:sign44 (module Libjade_for_testing.Fips.Mldsa44);
       print_endline "ML-DSA-44: signing ran";
       exit 0
   | [| _; "mldsa65" |] ->
-      run_dsa ~poly:128 ~polys:11 ~raw_sign:sign65
-        (module Libjade_for_testing.Fips.Mldsa65);
+      run_dsa ~raw_sign:sign65 (module Libjade_for_testing.Fips.Mldsa65);
       print_endline "ML-DSA-65: signing ran";
       exit 0
   | [| _; "mldsa87" |] ->
-      run_dsa ~poly:96 ~polys:15 ~raw_sign:sign87
-        (module Libjade_for_testing.Fips.Mldsa87);
+      run_dsa ~raw_sign:sign87 (module Libjade_for_testing.Fips.Mldsa87);
       print_endline "ML-DSA-87: signing ran";
       exit 0
   | _ -> ());

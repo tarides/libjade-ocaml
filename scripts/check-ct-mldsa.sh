@@ -5,12 +5,13 @@
 # Usage: opam exec -- scripts/check-ct-mldsa.sh
 # Needs: jasminc 2026.09.0, Valgrind, binutils (as, objcopy, nm, addr2line).
 #
-# test/ct/test_ct.exe mldsa<n> signs with K, s1, s2 and rnd marked secret, and
-# memcheck reports every branch and address that depends on them. libjade's
-# signing loop declassifies, by design, values derived from those secrets
-# (the commitment hash c~, the challenge c and the SampleInBall positions, the
-# outcome of each rejection test, and the signature: see the header and
-# sign.jinc's "Model item" comments), so memcheck reports there too. This
+# test/ct/test_ct.exe mldsa<n> signs with K, s1, s2, t0 and rnd marked secret,
+# and memcheck reports every branch and address that depends on them.
+# libjade's signing loop declassifies, by design, values derived from those
+# secrets (the commitment hash c~, the XOF output that SampleInBall reads, from
+# which the challenge c and its positions follow, the outcome of each
+# rejection test, and the signature: see the comment above sign.jinc's
+# rejection loop), so memcheck reports there too. This
 # script tells the two apart: it compiles the pinned upstream Jasmin sources
 # again with DWARF line information (jasminc -g), checks that the machine code
 # is the vendored one, maps every report inside libjade to a Jasmin source
@@ -23,23 +24,24 @@ set -eu
 REPO=https://github.com/formosa-crypto/formosa-libjade.git
 
 # Jasmin source lines (under src/mldsa/avx2/sct/) where a report is expected,
-# at commit 202256f, and the declassification each one depends on.
+# at commit 6446919, and the declassification each one depends on. t0 is no
+# longer declassified (upstream PR #134), and no report depends on it.
 ALLOWED="
-common/sample/challenge.jinc:43 SampleInBall resampling test on the declassified position (challenge.jinc:62)
-common/sample/challenge.jinc:72 SampleInBall load at the declassified position (challenge.jinc:62)
-common/arithmetic/sparse.jinc:66 positions of the +1 coefficients of c, declassified (sign.jinc:514)
-common/arithmetic/sparse.jinc:81 positions of the -1 coefficients of c, declassified (sign.jinc:514)
-common/arithmetic/sparse.jinc:206 load at a position of c, declassified (sign.jinc:514)
-common/arithmetic/sparse.jinc:221 load at a position of c, declassified (sign.jinc:514)
-common/arithmetic/sparse.jinc:284 load at a position of c, declassified (sign.jinc:514)
-common/arithmetic/sparse.jinc:299 load at a position of c, declassified (sign.jinc:514)
-common/sign.jinc:137 outcome of the test on z (sign.jinc:135)
-common/sign.jinc:179 outcome of the test on w0 - c*s2 (sign.jinc:177)
-common/sign.jinc:244 outcome of the test on w0 - c*s2, passed on (sign.jinc:177)
-common/sign.jinc:305 outcome of the test on the hint (sign.jinc:303)
-common/sign.jinc:481 loop exit, from the declassified outcomes (sign.jinc:548)
-common/sign.jinc:583 final outcome, declassified (sign.jinc:548)
-common/encoding/signature.jinc:62 encoding of the hint, declassified (sign.jinc:584)
+common/sample/challenge.jinc:45 SampleInBall resampling test on the declassified XOF output (challenge.jinc:34, :50)
+common/sample/challenge.jinc:67 SampleInBall load at a position from the declassified XOF output (challenge.jinc:34, :50)
+common/arithmetic/sparse.jinc:60 positions of the +1 coefficients of c, built from the declassified XOF output (challenge.jinc:34, :50)
+common/arithmetic/sparse.jinc:75 positions of the -1 coefficients of c, built from the declassified XOF output (challenge.jinc:34, :50)
+common/arithmetic/sparse.jinc:196 load at a position of c, declassified (sparse.jinc:92)
+common/arithmetic/sparse.jinc:211 load at a position of c, declassified (sparse.jinc:92)
+common/arithmetic/sparse.jinc:271 load at a position of c, declassified (sparse.jinc:92)
+common/arithmetic/sparse.jinc:286 load at a position of c, declassified (sparse.jinc:92)
+common/sign.jinc:134 outcome of the test on z (sign.jinc:132)
+common/sign.jinc:176 outcome of the test on w0 - c*s2 (sign.jinc:174)
+common/sign.jinc:237 outcome of the test on w0 - c*s2, passed on to the test on c*t0 (sign.jinc:174)
+common/sign.jinc:298 outcome of the test on the hint (sign.jinc:296)
+common/sign.jinc:468 loop exit, from the declassified outcomes (sign.jinc:529)
+common/sign.jinc:560 final outcome, declassified (sign.jinc:529)
+common/encoding/signature.jinc:62 encoding of the hint, declassified (sign.jinc:561)
 "
 
 root=$(cd "$(dirname "$0")/.." && pwd)

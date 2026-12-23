@@ -44,7 +44,7 @@
       | ML-KEM-1024 |             17 |             22 |               24 |
       | ML-DSA-44   |             33 |             78 |               37 |
       | ML-DSA-65   |             60 |            114 |               63 |
-      | ML-DSA-87   |             93 |            165 |               96 |
+      | ML-DSA-87   |             92 |            165 |               96 |
     }
 
     Each function first touches the stack it is about to use, page by page,
